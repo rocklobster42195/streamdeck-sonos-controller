@@ -8,9 +8,9 @@ Full Sonos playback control for your Stream Deck — cover art, track info, volu
 [![Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/rocklobster42195)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status:** stable on the [Elgato Marketplace](https://marketplace.elgato.com/product/sonos-controller-083f868f-c0b5-43bc-8db5-ba287254fce5) (0.4.10, reviewed). **0.5.0 is in beta** on GitHub: see the [releases](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases).
+**Status:** stable on the [Elgato Marketplace](https://marketplace.elgato.com/product/sonos-controller-083f868f-c0b5-43bc-8db5-ba287254fce5) (0.4.10, reviewed). **0.5.0 is released** on GitHub and **0.5.1 is in beta**: see the [releases](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases).
 
-> **Beta:** the newest [pre-release](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases) is the beta of 0.5.0: keys and dials rebuilt on a new foundation, double and triple tap on Play/Pause, seek with Next/Previous, key colours, lists that scroll smoothly, new settings panels, a Panorama with your own picture, a webcam or a GIF, and bigger key symbols. It needs **Stream Deck 7.1 or later**. The Marketplace stays on 0.4.10 until the beta is over. To go back, uninstall the beta first (Stream Deck won't install an older version over a newer one); the beta keeps the settings 0.4.10 reads.
+> **Beta:** the newest [pre-release](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases) is the beta of 0.5.1: the Volume and Group Volume dials get a **Bar** look in Stream Deck's own layout, like Elgato's Volume Controller, and a **transparent background** that lets your own touch strip background shine through. It builds on 0.5.0 (keys and dials rebuilt on a new foundation, double and triple tap on Play/Pause, seek with Next/Previous, key colours, lists that scroll smoothly, new settings panels, a Panorama with your own picture, a webcam or a GIF, bigger key symbols) and needs **Stream Deck 7.1 or later**. The Marketplace stays on 0.4.10 until 0.5.0 is uploaded there. To go back, uninstall the beta first (Stream Deck won't install an older version over a newer one); it keeps the settings 0.4.10 reads.
 
 > **Disclaimer:** This is an independent, community-made plugin. It is not affiliated with, endorsed by, or officially connected to Sonos, Inc. or Elgato in any way. Sonos is a trademark of Sonos, Inc.
 
@@ -24,7 +24,7 @@ Full Sonos playback control for your Stream Deck — cover art, track info, volu
 |---|---|
 | [**Play / Pause**](#play--pause) — cover art · scrolling title · progress | [**Track Control**](#track-control-stream-deck-only) — cover art · title · progress · EQ or Panorama |
 | [**Playback Control**](#playback-control) — next · previous · shuffle · repeat | [**Queue**](#queue-stream-deck-only) — the queue as a scrolling list · jump to any track |
-| [**Volume Control**](#volume-control) — up · down · mute · preset | [**Volume**](#volume-stream-deck-only) — pie, ring or open ring · mute · preset |
+| [**Volume Control**](#volume-control) — up · down · mute · preset | [**Volume**](#volume-stream-deck-only) — pie, ring, open ring or bar · mute · preset |
 | [**Play Favorite**](#play-favorite) — one tap to play a saved favorite | [**Group Volume**](#group-volume-stream-deck-only) — control a whole Sonos group's volume together |
 | [**Multi-Control**](#multi-control) — Line-In switching (optional fade) or a live Battery display | [**Favorites**](#favorites-stream-deck-only) — your favorites as a scrolling list · what is playing and where it comes from |
 | | [**Panorama Effects**](#panorama-effects-stream-deck-only) — ambient art spanning a row of dials, also other plugins' |
@@ -135,7 +135,9 @@ Increase, decrease, mute, or set a preset volume with a single key press.
 
 ### Volume *(Stream Deck+ only)*
 
-Dedicated volume control showing the current level as a pie (default), a ring or an open ring. When muted, a volume-off icon replaces it.
+Dedicated volume control showing the current level as a pie (default), a ring, an open ring or a **bar**. When muted, a volume-off icon replaces it (with the bar: the struck-through speaker and MUTE).
+
+The **Bar** uses Stream Deck's own layout, the one of Elgato's Volume Controller: the name, a speaker whose waves follow the volume, the percentage and a bar. It sits next to those dials without a break and always shows your touch strip's background. Because it is a different type of layout, a Bar dial has no Panorama effect. For the other looks, **Background** can be **Transparent**, so a custom touch strip background continues behind the dial.
 
 <img src="assets/readme/dials-volume-looks.png" width="800" alt="Volume as pie, ring and open ring, and the Group Volume dial"/>
 
@@ -150,11 +152,13 @@ Dedicated volume control showing the current level as a pie (default), a ring or
 |---------|-------------|
 | Device | Which Sonos speaker to control |
 | Preset Volume | Target volume for touch |
-| Volume as | `Pie`, `Ring` or `Open ring` |
-| Icon | *(Ring, open ring)* An icon of your choice in the middle of the ring or in the open ring's opening, e.g. for the room |
-| Show text | Show/hide the volume percentage and device name on the dial |
-| Alignment | Position of the gauge: `Left`, `Center`, or `Right` |
-| Panorama | Whether this dial shows its row's effect |
+| Volume as | `Pie`, `Ring`, `Open ring` or `Bar` |
+| Icon | *(Ring, open ring, bar)* An icon of your choice in the middle of the ring, in the open ring's opening, or instead of the speaker of the bar, e.g. for the room |
+| Show text | *(Not for the bar)* Show/hide the volume percentage and device name on the dial |
+| Alignment | *(Not for the bar)* Position of the gauge: `Left`, `Center`, or `Right` |
+| Colour | *(Not for the bar)* `Grey` (as before), `Cover`, `Like Panorama` or `Fixed`: the colour of the gauge |
+| Background | *(Not for the bar)* `Black` (default) or `Transparent`: no dark fill, no boxes behind the text, so your touch strip's own background shows through. Only while the dial does not take part in the Panorama (untick it in the Panorama section); a running effect is on top |
+| Panorama | *(Not for the bar)* Whether this dial shows its row's effect |
 
 ---
 
@@ -172,11 +176,12 @@ Controls the volume of an entire Sonos group — all speakers currently grouped 
 | Setting | Description |
 |---------|-------------|
 | Group | Which Sonos group to control (selected by any of its member speakers) |
-| Volume as | `Pie`, `Ring` or `Open ring` |
-| Icon | *(Ring, open ring)* An icon of your choice in the middle of the ring or in the open ring's opening |
-| Show text | Show/hide the volume percentage on the dial |
-| Alignment | Position of the gauge: `Left`, `Center`, or `Right` |
-| Panorama | Whether this dial shows its row's effect |
+| Volume as | `Pie`, `Ring`, `Open ring` or `Bar` (as the [Volume](#volume-stream-deck-only) dial) |
+| Icon | *(Ring, open ring, bar)* An icon of your choice in the middle of the ring, in the open ring's opening, or instead of the speaker of the bar |
+| Show text | *(Not for the bar)* Show/hide the volume percentage on the dial |
+| Alignment | *(Not for the bar)* Position of the gauge: `Left`, `Center`, or `Right` |
+| Background | *(Not for the bar)* `Black` (default) or `Transparent`, as on the Volume dial |
+| Panorama | *(Not for the bar)* Whether this dial shows its row's effect |
 
 ---
 
