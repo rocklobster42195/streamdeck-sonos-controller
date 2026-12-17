@@ -3,10 +3,11 @@ import streamDeck, {
     WillAppearEvent,
     DialDownEvent,
     DidReceiveSettingsEvent,
+    WillDisappearEvent,
 } from "@elgato/streamdeck";
 import { PanoramaCapableDialAction, PanoramaCapableSettings } from "./PanoramaCapableDialAction";
 import { VolumeInfo } from "../sonos/SonosTypes";
-import { arc, openRing, VolumeDisplay } from "@rocklobster42195/streamdeck-kit";
+import { arc, openRing, renderVolumeBar, VOLUME_BAR_LAYOUT, VolumeDisplay } from "@rocklobster42195/streamdeck-kit";
 import { mdiPath } from "@rocklobster42195/streamdeck-kit/mdi";
 import { panoramaContextGroupKey, getPanoramaSliceOffset, renderPanoramaEffectSlice, isPanoramaEffectActive } from "../effects/panorama";
 import { mdiVolumeOff, mdiCheck } from "@mdi/js";
@@ -35,8 +36,11 @@ export interface VolumePieController {
 export type VolumePieDialSettings = PanoramaCapableSettings & {
     align?: 'left' | 'center' | 'right';
     showText?: boolean;
-    // How the volume is drawn: the pie (default, as always), the kit's ring, or its open ring
-    gauge?: 'pie' | 'ring' | 'open';
+    // How the volume is drawn: the pie (default, as always), the kit's ring, its open ring, or the
+    // bar (Stream Deck's own layout $B1, as Elgato's Volume Controller)
+    gauge?: 'pie' | 'ring' | 'open' | 'bar';
+    // Behind pie and rings; the bar look always shows the touch strip's background
+    stripBackground?: 'black' | 'transparent';
     // MDI icon (e.g. "mdiSofa"): in the middle of the ring, in the opening of the open ring
     icon?: string;
 };
@@ -64,6 +68,8 @@ export abstract class VolumePieDialAction<
     protected states: Map<string, PieDialState> = new Map();
     protected feedbackSuppressUntil: Map<string, number> = new Map();
     private presetSavedUntil: Map<string, number> = new Map();
+    // Dials switched to the bar layout (the others have the manifest's canvas)
+    private barLayouts: Set<string> = new Set();
 
     protected static readonly SEND_THROTTLE_MS = 120;
     private static readonly PRESET_SAVED_FLASH_MS = 500;
@@ -154,6 +160,13 @@ export abstract class VolumePieDialAction<
         // the two stay in sync (a brand new tile otherwise shows the % text with an unchecked box).
         settings = this.applyBackfill(ev, settings, { showText: true } as unknown as Partial<TSettings>);
 
+        const bar = settings.gauge === 'bar';
+        if (ev.action.isDial() && bar !== this.barLayouts.has(context)) {
+            if (bar) this.barLayouts.add(context);
+            else this.barLayouts.delete(context);
+            void ev.action.setFeedbackLayout(bar ? VOLUME_BAR_LAYOUT : 'layouts/canvas.json').catch((e) => streamDeck.logger.warn(`${this.constructor.name}: setFeedbackLayout failed`, e));
+        }
+
         this.settingsMap.set(context, settings);
         this.states.set(context, { anim: new VolumeDisplay(() => void this.renderDial(context)) });
 
@@ -164,7 +177,9 @@ export abstract class VolumePieDialAction<
             return;
         }
 
-        this.syncPanoramaParticipation(context, settings);
+        // The bar layout has no room for an effect
+        if (bar) this.leavePanorama(context);
+        else this.syncPanoramaParticipation(context, settings);
 
         try {
             const controller = await this.acquireController(id);
@@ -203,6 +218,36 @@ export abstract class VolumePieDialAction<
             await this.renderUnreachableDial(context, this.dialLabel);
             this.scheduleSetupRetry(ev);
         }
+    }
+
+    override async onWillDisappear(ev: WillDisappearEvent<TSettings>): Promise<void> {
+        this.barLayouts.delete(ev.action.id);
+        await super.onWillDisappear(ev);
+    }
+
+    protected override async renderUnreachableDial(context: string, label: string): Promise<void> {
+        if (this.settingsMap.get(context)?.gauge !== 'bar') return super.renderUnreachableDial(context, label);
+        this.unreachableContexts.add(context);
+        await this.renderBar(context, true);
+    }
+
+    private async renderBar(context: string, unavailable: boolean): Promise<void> {
+        const sdAction = streamDeck.actions.getActionById(context);
+        if (!sdAction?.isDial()) return;
+        const settings = this.settingsMap.get(context);
+        const state = this.states.get(context);
+        const feedback = renderVolumeBar({
+            name: state?.displayName || piT(this.dialLabelKey),
+            volume: state?.anim.targetVolume ?? 0,
+            gaugeVolume: state?.anim.current() ?? 0,
+            muted: state?.isMuted ?? false,
+            color: '#ffffff',
+            icon: mdiPath(settings?.icon),
+            unavailable,
+            mutedLabel: piT('Muted (short)'),
+            saved: (this.presetSavedUntil.get(context) ?? 0) > Date.now(),
+        });
+        await sdAction.setFeedback(feedback).catch(() => {});
     }
 
     override async onDialDown(ev: DialDownEvent<TSettings>): Promise<void> {
@@ -293,7 +338,7 @@ export abstract class VolumePieDialAction<
         return [`<g transform="translate(${cx - rOuter},${cy - rOuter}) scale(${scale.toFixed(3)})"><path fill="#4CAF50" d="${mdiCheck}"/></g>`];
     }
 
-    private buildTextParts(cx: number, cy: number, volume: number, isMuted: boolean, displayName: string, align: string, showText: boolean): string[] {
+    private buildTextParts(cx: number, cy: number, volume: number, isMuted: boolean, displayName: string, align: string, showText: boolean, chips: boolean): string[] {
         if (!showText) return [];
 
         const volumeText = isMuted ? 'MUTE' : `${volume}%`;
@@ -305,7 +350,7 @@ export abstract class VolumePieDialAction<
         if (align === 'center') {
             const chipW = 60, chipH = 26;
             return [
-                `<rect x="${cx - chipW / 2}" y="${cy - chipH / 2}" width="${chipW}" height="${chipH}" rx="4" fill="#000" fill-opacity="0.6"/>`,
+                chips ? `<rect x="${cx - chipW / 2}" y="${cy - chipH / 2}" width="${chipW}" height="${chipH}" rx="4" fill="#000" fill-opacity="0.6"/>` : '',
                 `<text x="${cx}" y="${cy + 6}" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="18" font-weight="bold" text-anchor="middle">${volumeText}</text>`,
             ];
         }
@@ -316,7 +361,7 @@ export abstract class VolumePieDialAction<
         const chipH = name ? 42 : 26;
         const chipY = name ? cy - 18 : cy - 13;
         const parts: string[] = [
-            `<rect x="${textX - chipW / 2}" y="${chipY}" width="${chipW}" height="${chipH}" rx="4" fill="#000" fill-opacity="0.6"/>`,
+            chips ? `<rect x="${textX - chipW / 2}" y="${chipY}" width="${chipW}" height="${chipH}" rx="4" fill="#000" fill-opacity="0.6"/>` : '',
             `<text x="${textX}" y="${cy - 4}" fill="#FFFFFF" font-family="Arial,sans-serif" font-size="18" font-weight="bold" text-anchor="middle">${volumeText}</text>`,
         ];
         if (name) parts.push(`<text x="${textX}" y="${cy + 14}" fill="#CCCCCC" font-family="Arial,sans-serif" font-size="11" text-anchor="middle">${name}</text>`);
@@ -345,8 +390,13 @@ export abstract class VolumePieDialAction<
         const align = settings?.align ?? 'left';
         const showText = settings?.showText ?? true;
 
+        if (settings?.gauge === 'bar') {
+            await this.renderBar(context, !this.configuredId(settings));
+            return;
+        }
+
         if (!settings || !this.configuredId(settings)) {
-            const svg = buildUnconfiguredDialSvg(this.dialLabel);
+            const svg = buildUnconfiguredDialSvg(this.dialLabel, settings?.stripBackground === 'transparent');
             await sdAction.setFeedback({
                 'full-canvas': `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
             }).catch(() => {});
@@ -365,10 +415,10 @@ export abstract class VolumePieDialAction<
             ? this.buildSavedIcon(cx, cy)
             // In the ring's middle the icon would sit under the percentage when that is centred too
             : this.buildPieParts(cx, cy, displayVolume, isMuted, '#CCCCCC', settings.gauge, settings.gauge === 'ring' && align === 'center' && showText ? undefined : settings.icon);
-        const textParts = this.buildTextParts(cx, cy, volume, isMuted, displayName, align, showText);
-
         const rawPanoramaKey = panoramaContextGroupKey.get(context);
         const panoramaKey = isPanoramaEffectActive(rawPanoramaKey) ? rawPanoramaKey : undefined;
+        const chips = !!panoramaKey || settings.stripBackground !== 'transparent';
+        const textParts = this.buildTextParts(cx, cy, volume, isMuted, displayName, align, showText, chips);
         const particleFrag = panoramaKey ? renderPanoramaEffectSlice(panoramaKey, getPanoramaSliceOffset(context)) : '';
         const svgParts: string[] = [
             '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">',
@@ -380,7 +430,7 @@ export abstract class VolumePieDialAction<
                 '<rect width="200" height="100" fill="#000"/>',
                 `<g clip-path="url(#c)">${particleFrag}</g>`,
             );
-        } else {
+        } else if (settings.stripBackground !== 'transparent') {
             svgParts.push('<rect width="200" height="100" fill="#0a0a0a"/>');
         }
 

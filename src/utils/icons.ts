@@ -239,24 +239,24 @@ export const ACCENT_COLOR = '#87AE73';
 // active #CCCCCC. Was #555555; raised to keep visible separation from the not-available tier.
 export const OFF_ICON_COLOR = '#666666';
 
-function buildDialStatusSvg(glyphPath: string, label: string): string {
+function buildDialStatusSvg(glyphPath: string, label: string, transparent = false): string {
     const cx = 100, cy = 38, rOuter = 18;
     const scale = (rOuter * 2) / 24;
     return [
         '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">',
-        '<rect width="200" height="100" fill="#0a0a0a"/>',
+        transparent ? '' : '<rect width="200" height="100" fill="#0a0a0a"/>',
         `<g transform="translate(${cx - rOuter},${cy - rOuter}) scale(${scale})"><path fill="${INACTIVE_ICON_COLOR}" d="${glyphPath}"/></g>`,
         `<text x="${cx}" y="80" fill="#555555" font-family="Arial,sans-serif" font-size="11" text-anchor="middle" letter-spacing="1.5">${label}</text>`,
         '</svg>',
     ].join('');
 }
 
-export function buildUnconfiguredDialSvg(label: string): string {
-    return buildDialStatusSvg(mdiCog, label);
+export function buildUnconfiguredDialSvg(label: string, transparent = false): string {
+    return buildDialStatusSvg(mdiCog, label, transparent);
 }
 
-export function buildUnreachableDialSvg(label: string): string {
-    return buildDialStatusSvg(mdiSpeakerOff, label);
+export function buildUnreachableDialSvg(label: string, transparent = false): string {
+    return buildDialStatusSvg(mdiSpeakerOff, label, transparent);
 }
 
 // Centered "unreachable" overlay — an SVG <g> fragment (not a standalone <svg>), for a dial that

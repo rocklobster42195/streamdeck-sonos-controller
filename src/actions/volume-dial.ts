@@ -38,13 +38,13 @@ export class VolumeDial extends VolumeDialAction<VolumeDialSettings> {
             mutedLabel: () => piT("Muted (short)"),
             noPlayerLabel: () => piT("Volume"),
             migrate: (s) => migrateVolumeDial(s, deviceOf),
-            unavailable: (s) => svgUri(s.player ? buildUnreachableDialSvg(piT("Volume").toUpperCase()) : buildUnconfiguredDialSvg(piT("Volume").toUpperCase())),
-            onShown: (a, s) => this.joinRow(a, s),
-            onSettings: (a, s) => {
-                this.inRows.set(a.id, s);
-                panoramaRows.changed(a.id);
-                this.speakers.hold(a.id, s.player);
+            unavailable: (s) => {
+                const label = piT("Volume").toUpperCase();
+                const transparent = s.stripBackground === "transparent";
+                return svgUri(s.player ? buildUnreachableDialSvg(label, transparent) : buildUnconfiguredDialSvg(label, transparent));
             },
+            onShown: (a, s) => this.joinRow(a, s),
+            onSettings: (a, s) => this.joinRow(a, s),
             onHidden: (id) => {
                 this.inRows.delete(id);
                 panoramaRows.remove(id);
@@ -59,10 +59,17 @@ export class VolumeDial extends VolumeDialAction<VolumeDialSettings> {
         super.onWillAppear(ev);
     }
 
-    /** Joins the dial's row in the Panorama (the row decides whether it shows the effect), or tells it the settings changed. */
+    /**
+     * Joins the dial's row in the Panorama (the row decides whether it shows the effect), or tells it
+     * the settings changed. The bar look has no room for an effect and stays out of the row.
+     */
     private joinRow(a: DialAction<VolumeDialSettings>, settings: VolumeDialSettings): void {
         const id = a.id;
         this.speakers.hold(id, settings.player);
+        if (settings.gauge === "bar") {
+            if (this.inRows.delete(id)) panoramaRows.remove(id);
+            return;
+        }
         if (this.inRows.has(id)) {
             this.inRows.set(id, settings);
             panoramaRows.changed(id);

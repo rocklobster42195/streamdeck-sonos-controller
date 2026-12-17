@@ -174,10 +174,16 @@
             "gauge_pie": "Torte",
             "gauge_ring": "Ring",
             "gauge_open": "Offener Ring",
+            "gauge_bar": "Balken",
+            "strip_background": "Hintergrund",
+            "strip_black": "Schwarz",
+            "strip_transparent": "Transparent",
+            "strip_hint": "Der eigene Hintergrund des Touchstrips scheint durch (ein Panorama-Effekt liegt darüber).",
             "diagnostics_hint": "Zeigt, wie der Lautsprecher antwortet (zur Fehlersuche).",
             "icon_none": "Kein Icon",
             "icon_remove": "Icon entfernen",
-            "icon_hint": "In der Mitte des Rings bzw. unten in der Öffnung des offenen Rings, z. B. für den Raum"
+            "bar_hint": "Der Balken nutzt einen anderen Layouttyp (den von Stream Deck), deshalb ohne Panorama-Effekt.",
+            "icon_hint": "In der Mitte des Rings bzw. unten in der Öffnung des offenen Rings, z. B. für den Raum. Beim Balken ersetzt es den Lautsprecher."
         },
         "Particle density": "Partikeldichte",
         "Particle speed": "Partikel-Tempo",

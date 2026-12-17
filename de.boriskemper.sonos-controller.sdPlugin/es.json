@@ -174,10 +174,16 @@
             "gauge_pie": "Tarta",
             "gauge_ring": "Anillo",
             "gauge_open": "Anillo abierto",
+            "gauge_bar": "Barra",
+            "strip_background": "Fondo",
+            "strip_black": "Negro",
+            "strip_transparent": "Transparente",
+            "strip_hint": "Se ve el fondo propio de la banda táctil (un efecto Panorama queda encima).",
             "diagnostics_hint": "Muestra cómo responde el altavoz (para diagnóstico).",
             "icon_none": "Sin icono",
             "icon_remove": "Quitar icono",
-            "icon_hint": "En el centro del anillo o en la abertura del anillo abierto, p. ej. para la habitación"
+            "bar_hint": "La barra usa otro tipo de diseño (el propio de Stream Deck), por eso no tiene efecto Panorama.",
+            "icon_hint": "En el centro del anillo o en la abertura del anillo abierto, p. ej. para la habitación. Con la barra sustituye al altavoz."
         },
         "Particle density": "Densidad de partículas",
         "Particle speed": "Velocidad de partículas",

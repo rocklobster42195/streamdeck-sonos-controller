@@ -187,7 +187,7 @@ export abstract class PanoramaCapableDialAction<T extends PanoramaCapableSetting
                 buildUnreachableCenterFragment(label),
                 '</svg>',
             ].join('')
-            : buildUnreachableDialSvg(label);
+            : buildUnreachableDialSvg(label, this.settingsMap.get(context)?.stripBackground === "transparent");
 
         await sdAction.setFeedback({
             'full-canvas': `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,

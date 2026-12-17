@@ -25,16 +25,18 @@
     <pi-range setting="preset" min="0" max="100" step="1" default="50" unit="%" label="pi.preset_volume" hint="pi.preset_volume_hint"></pi-range>
   </pi-section>
   <pi-section title="pi.gauge">
-    <pi-choice setting="gauge" default="pie" columns="3" data-options='[
+    <pi-choice setting="gauge" default="pie" columns="4" data-options='[
       {"value":"pie","label":"pi.gauge_pie","icon":"gaugePie"},
       {"value":"ring","label":"pi.gauge_ring","icon":"gaugeRing"},
-      {"value":"open","label":"pi.gauge_open","icon":"gaugeOpen"}
+      {"value":"open","label":"pi.gauge_open","icon":"gaugeOpen"},
+      {"value":"bar","label":"pi.gauge_bar","icon":"gaugeBar"}
     ]'></pi-choice>
-    <div data-show-when="gauge=ring,open">
+    <div class="pi-hint" data-show-when="gauge=bar" data-i18n="pi.bar_hint"></div>
+    <div data-show-when="gauge=ring,open,bar">
       <pi-icon-picker setting="icon" none-label="pi.icon_none" reset-label="pi.icon_remove" hint="pi.icon_hint"></pi-icon-picker>
     </div>
   </pi-section>
-  <pi-section title="pi.display">
+  <pi-section title="pi.display" data-show-when="gauge=pie,ring,open" data-show-default="pie">
     <pi-toggle setting="showText" label="pi.show_text" data-default="true"></pi-toggle>
     <pi-choice setting="align" default="left" columns="3" data-options='[
       {"value":"left","label":"pi.align_left","icon":"alignLeft"},
@@ -42,15 +44,22 @@
       {"value":"right","label":"pi.align_right","icon":"alignRight"}
     ]'></pi-choice>
   </pi-section>
-  <pi-section title="kit.key_color">
+  <pi-section title="kit.key_color" data-show-when="gauge=pie,ring,open" data-show-default="pie">
     <pi-key-color setting="keyColor" label=""></pi-key-color>
   </pi-section>
-  <pi-section title="kit.key_color">
-    <pi-key-color setting="keyColor" label=""></pi-key-color>
+  <pi-section title="pi.strip_background" data-show-when="gauge=pie,ring,open" data-show-default="pie">
+    <pi-choice setting="stripBackground" default="black" columns="2" data-options='[
+      {"value":"black","label":"pi.strip_black"},
+      {"value":"transparent","label":"pi.strip_transparent"}
+    ]'></pi-choice>
+    <div class="pi-hint" data-show-when="stripBackground=transparent" data-i18n="pi.strip_hint"></div>
   </pi-section>
-  <pi-panorama class="pi-win"></pi-panorama>
-  <pi-panorama class="pi-pi-only" summary></pi-panorama>
-  <pi-section class="pi-win" title="kit.call_title">
+  <!-- <pi-panorama> sets its own "hidden", so the condition sits around it (contents: no box of its own) -->
+  <div style="display: contents" data-show-when="gauge=pie,ring,open" data-show-default="pie">
+    <pi-panorama class="pi-win"></pi-panorama>
+    <pi-panorama class="pi-pi-only" summary></pi-panorama>
+  </div>
+  <pi-section class="pi-win" title="kit.call_title" data-show-when="gauge=pie,ring,open" data-show-default="pie">
     <pi-call-reaction></pi-call-reaction>
   </pi-section>
   <pi-more></pi-more>
