@@ -7,7 +7,7 @@
 			"Name": "Play/Pause",
 			"UUID": "de.boriskemper.sonos-controller.play-pause-key",
 			"Icon": "imgs/actions/play-pause-key/icon",
-			"Tooltip": "Toggle Play/Pause with cover art and title animation.",
+			"Tooltip": "Play or pause a Sonos speaker, with cover art, a scrolling title and a progress bar.",
 			"PropertyInspectorPath": "ui/play-pause-key.html",
 			"Controllers": [
 				"Keypad"
@@ -22,7 +22,7 @@
 			"Name": "Play Favorite",
 			"UUID": "de.boriskemper.sonos-controller.play-favorite-key",
 			"Icon": "imgs/actions/play-favorite-key/icon",
-			"Tooltip": "Plays a selected SONOS favorite.",
+			"Tooltip": "Play a saved Sonos favorite with one tap, optionally fading the music out first.",
 			"PropertyInspectorPath": "ui/play-favorite-key.html",
 			"Controllers": [
 				"Keypad"
@@ -37,7 +37,7 @@
 			"Name": "Playback Control",
 			"UUID": "de.boriskemper.sonos-controller.playback-control-key",
 			"Icon": "imgs/actions/playback-control-key/icon",
-			"Tooltip": "Provides playback controls like next, previous, etc.",
+			"Tooltip": "Next track, previous track, shuffle or repeat on one key; hold Next or Previous to seek.",
 			"PropertyInspectorPath": "ui/playback-control-key.html",
 			"Controllers": [
 				"Keypad"
@@ -52,7 +52,7 @@
 			"Name": "Volume Control",
 			"UUID": "de.boriskemper.sonos-controller.volume-control-key",
 			"Icon": "imgs/actions/volume-control-key/icon",
-			"Tooltip": "Control SONOS volume with a key.",
+			"Tooltip": "Raise or lower the volume of a Sonos speaker, mute it, or jump to a preset volume.",
 			"PropertyInspectorPath": "ui/volume-control-key.html",
 			"Controllers": [
 				"Keypad"
@@ -72,7 +72,7 @@
 			"Name": "Multi-Control",
 			"UUID": "de.boriskemper.sonos-controller.multi-control-key",
 			"Icon": "imgs/actions/multi-control-key/icon",
-			"Tooltip": "Line-In, battery status, and more SONOS device functions on one key.",
+			"Tooltip": "Switch a speaker to Line-In, or show the battery level of a portable Sonos speaker.",
 			"PropertyInspectorPath": "ui/multi-control-key.html",
 			"Controllers": [
 				"Keypad"
@@ -87,7 +87,7 @@
 			"Name": "Volume",
 			"UUID": "de.boriskemper.sonos-controller.volume-dial",
 			"Icon": "imgs/actions/volume-dial/icon",
-			"Tooltip": "Control SONOS volume with a dial.",
+			"Tooltip": "Set the volume of a Sonos speaker with a dial; push mutes, tap recalls a preset. Pie, ring, open ring or bar.",
 			"PropertyInspectorPath": "ui/volume-dial.html",
 			"Controllers": [
 				"Encoder"
@@ -110,7 +110,7 @@
 			"Name": "Group Volume",
 			"UUID": "de.boriskemper.sonos-controller.group-volume-dial",
 			"Icon": "imgs/actions/group-volume-dial/icon",
-			"Tooltip": "Control the volume of an entire SONOS group with a dial.",
+			"Tooltip": "Set the volume of a whole Sonos group with a dial, keeping each speaker's balance; push mutes, tap recalls a preset.",
 			"PropertyInspectorPath": "ui/group-volume-dial.html",
 			"Controllers": [
 				"Encoder"
@@ -133,7 +133,7 @@
 			"Name": "Favorites",
 			"UUID": "de.boriskemper.sonos-controller.favorites-dial",
 			"Icon": "imgs/actions/favorites-dial/icon",
-			"Tooltip": "Browse and play your personal Sonos favorites list.",
+			"Tooltip": "Browse your Sonos favorites as a scrolling list and play one; shows what is playing.",
 			"PropertyInspectorPath": "ui/favorites-dial.html",
 			"Controllers": [
 				"Encoder"
@@ -156,7 +156,7 @@
 			"Name": "Panorama Effects",
 			"UUID": "de.boriskemper.sonos-controller.panorama-effects-dial",
 			"Icon": "imgs/actions/panorama-effects-dial/icon",
-			"Tooltip": "Visual effect animation spanning up to 4 LCD panels as one continuous scene.",
+			"Tooltip": "An animated effect, a colour or your own picture across up to four dials, as one continuous scene.",
 			"PropertyInspectorPath": "ui/panorama-effects-dial.html",
 			"Controllers": [
 				"Encoder"
@@ -179,7 +179,7 @@
 			"Name": "Track Control",
 			"UUID": "de.boriskemper.sonos-controller.track-control-dial",
 			"Icon": "imgs/actions/track-control-dial/icon",
-			"Tooltip": "Displays current track info and controls volume.",
+			"Tooltip": "Shows what is playing (cover, title, artist, progress). Turn to seek, push for the next track, touch to play or pause.",
 			"PropertyInspectorPath": "ui/track-control-dial.html",
 			"Controllers": [
 				"Encoder"
@@ -202,7 +202,7 @@
 			"Name": "Queue",
 			"UUID": "de.boriskemper.sonos-controller.queue-dial",
 			"Icon": "imgs/actions/queue-dial/icon",
-			"Tooltip": "Browse and jump within the current playlist/queue; shows a now-playing card for radio.",
+			"Tooltip": "Browse the current queue as a scrolling list and jump to any track; shows a now-playing card for radio.",
 			"PropertyInspectorPath": "ui/queue-dial.html",
 			"Controllers": [
 				"Encoder"
@@ -225,7 +225,7 @@
 			"Name": "Diagnostics",
 			"UUID": "de.boriskemper.sonos-controller.diagnostics-dial",
 			"Icon": "imgs/actions/diagnostics-dial/icon",
-			"Tooltip": "Nerdy WiFi connection diagnostics sparkline for a SONOS speaker (unofficial, may break with firmware updates).",
+			"Tooltip": "Shows how well a Sonos speaker is connected over Wi-Fi as a live graph (unofficial, may stop working after firmware updates).",
 			"PropertyInspectorPath": "ui/diagnostics-dial.html",
 			"Controllers": [
 				"Encoder"
