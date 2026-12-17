@@ -179,7 +179,7 @@
             "strip_background": "Background",
             "strip_black": "Black",
             "strip_transparent": "Transparent",
-            "strip_hint": "The touch strip’s own background shows through (a Panorama effect stays on top).",
+            "strip_hint": "The touch strip’s own background shows through, as long as this dial does not take part in the Panorama (untick it under Panorama); otherwise the effect is on top.",
             "diagnostics_hint": "Shows how the speaker answers (for troubleshooting).",
             "icon_none": "No icon",
             "icon_remove": "Remove icon",

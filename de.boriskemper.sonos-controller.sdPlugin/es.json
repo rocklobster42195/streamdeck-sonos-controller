@@ -178,7 +178,7 @@
             "strip_background": "Fondo",
             "strip_black": "Negro",
             "strip_transparent": "Transparente",
-            "strip_hint": "Se ve el fondo propio de la banda táctil (un efecto Panorama queda encima).",
+            "strip_hint": "Se ve el fondo propio de la banda táctil, mientras este dial no participe en el Panorama (desmárcalo en Panorama); si no, el efecto queda encima.",
             "diagnostics_hint": "Muestra cómo responde el altavoz (para diagnóstico).",
             "icon_none": "Sin icono",
             "icon_remove": "Quitar icono",

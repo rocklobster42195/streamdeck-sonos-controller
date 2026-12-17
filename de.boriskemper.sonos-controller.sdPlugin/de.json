@@ -178,7 +178,7 @@
             "strip_background": "Hintergrund",
             "strip_black": "Schwarz",
             "strip_transparent": "Transparent",
-            "strip_hint": "Der eigene Hintergrund des Touchstrips scheint durch (ein Panorama-Effekt liegt darüber).",
+            "strip_hint": "Der eigene Hintergrund des Touchstrips scheint durch, solange dieses Dial nicht im Panorama mitmacht (unter „Panorama“ abhaken); sonst liegt der Effekt darüber.",
             "diagnostics_hint": "Zeigt, wie der Lautsprecher antwortet (zur Fehlersuche).",
             "icon_none": "Kein Icon",
             "icon_remove": "Icon entfernen",
