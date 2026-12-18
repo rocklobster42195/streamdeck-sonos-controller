@@ -1,5 +1,17 @@
 <!-- NEXT -->
 
+**Two new options for the Volume dial and the Group Volume dial,** from Jan's idea (#9). Thank you!
+
+### New
+
+- **"Bar" look** (*Volume as* → *Bar*): name, speaker symbol, percentage and a bar in Stream Deck's own layout, the one of Elgato's Volume Controller, on your touch strip's own background. Muted, the speaker is struck through and the value says MUTE. Because it is a different type of layout, a Bar dial has no Panorama effect.
+- **Transparent background** (*Background* → *Transparent*) for Pie, Ring and Open ring: your own touch strip background shows through, as long as the dial does not take part in the Panorama. Black stays the default.
+
+### Changed
+
+- The tooltips of all actions say what each one does (Track Control no longer claims to control the volume).
+- New symbols for *Bar* and *Open ring* in the settings.
+
 ---
 
 ## [0.5.0] — 2026-11-25
