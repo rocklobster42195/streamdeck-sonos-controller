@@ -1,5 +1,9 @@
 <!-- NEXT -->
 
+---
+
+## [0.5.1] — 2026-12-18
+
 **Two new options for the Volume dial and the Group Volume dial,** from Jan's idea (#9). Thank you!
 
 ### New
