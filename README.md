@@ -8,9 +8,9 @@ Full Sonos playback control for your Stream Deck — cover art, track info, volu
 [![Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/rocklobster42195)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status:** stable on the [Elgato Marketplace](https://marketplace.elgato.com/product/sonos-controller-083f868f-c0b5-43bc-8db5-ba287254fce5). **0.6.0 is released** on GitHub: see the [releases](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases).
+**Status:** stable on the [Elgato Marketplace](https://marketplace.elgato.com/product/sonos-controller-083f868f-c0b5-43bc-8db5-ba287254fce5). **0.5.2 is released** on GitHub: see the [releases](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases).
 
-> **New in 0.6.0:** several favorites on one Play Favorite key, your own choice of favorites for the dial, and errors that say what is wrong. Everything is in the [changelog](CHANGELOG.md). It needs **Stream Deck 7.1 or later**. The Marketplace can show an older version until Elgato has reviewed the new one. To go back to an older version, uninstall the plugin first (Stream Deck won't install an older version over a newer one).
+> **New in 0.5.2:** several favorites on one Play Favorite key, your own choice of favorites for the dial, and errors that say what is wrong. Everything is in the [changelog](CHANGELOG.md). It needs **Stream Deck 7.1 or later**. The Marketplace can show an older version until Elgato has reviewed the new one. To go back to an older version, uninstall the plugin first (Stream Deck won't install an older version over a newer one).
 
 > **Disclaimer:** This is an independent, community-made plugin. It is not affiliated with, endorsed by, or officially connected to Sonos, Inc. or Elgato in any way. Sonos is a trademark of Sonos, Inc.
 
