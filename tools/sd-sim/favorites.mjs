@@ -76,7 +76,13 @@ try {
     await sim.sleep(700);
     check("held long enough: plays the one shown, with its present address", played().some((b) => b.includes("demo2")) && !played().some((b) => b.includes("x-old-address")), JSON.stringify(played()));
     check("and rests on it, although the speaker still reports the music before", !browsing(several) && /cx="72"[^>]*r="5"/.test(svg(several)), svg(several).slice(-600));
-    check("with a check mark", sim.state.slots.get(several).oks === 1);
+    sim.press(one);
+    await sim.waitFor(() => svg(one).includes("<polyline"), 3000, "the check mark").catch(() => {});
+    await sim.sleep(250);
+    check("the check mark is the family's own, over the cover", svg(one).includes("<polyline") && svg(one).includes("<image") && [...sim.state.slots.values()].every((s) => !s.oks && !s.alerts));
+    await sim.snapshot(out, "5-check");
+    await sim.sleep(900);
+    check("then the cover is back", !svg(one).includes("<polyline") && svg(one).startsWith("data:image/png"), svg(one).slice(0, 80));
 
     sent = await since(700, () => hold(several));
     check("holding at rest plays the one shown", sent.some((b) => b.includes("demo2")), JSON.stringify(sent));

@@ -1,7 +1,7 @@
 // The keys' title animation (band fades in, title scrolls and fades, band fades out, pause) with the
 // kit's TitleFader as the state machine — this file keeps what the keys draw around it: the cover
 // (with its own crossfade), the battery badge and the progress bar, at 72 px.
-import { measureArialWidth, TitleFader, type TitleFaderConfig } from '@rocklobster42195/streamdeck-kit';
+import { isFeedbackPlaying, measureArialWidth, TitleFader, type TitleFaderConfig } from '@rocklobster42195/streamdeck-kit';
 import { renderProgressBar } from './icons';
 
 export interface AnimationOptions {
@@ -126,6 +126,8 @@ export class TitleAnimator {
                 }
             }
             state.fader.step();
+            // The check mark owns the key while it plays
+            if (isFeedbackPlaying(context)) return;
             await state.action.setImage(this.renderSvg(state));
         }, options.interval || 50);
 

@@ -8,6 +8,10 @@
 - **Favorites dial: choose which favorites it shows,** and in which order (*More settings* → *Favorites*). Without a choice it shows all of them, as before.
 - The list of favorites in the settings shows the covers and has a search field.
 
+### Changed
+
+- **Play Favorite and Multi-Control confirm a press in the plugin's own look:** a check mark that draws itself over the darkened cover (red with an exclamation mark when something failed), instead of Stream Deck's green check and yellow triangle.
+
 ---
 
 ## [0.5.1] — 2026-12-18

@@ -6,6 +6,8 @@ import streamDeck, {
     DidReceiveSettingsEvent,
     WillDisappearEvent
 } from "@elgato/streamdeck";
+import { type FeedbackKind, isFeedbackPlaying } from "@rocklobster42195/streamdeck-kit";
+import { keyFeedback } from "../utils/key-feedback";
 import { sonosDeviceManager } from "../sonos/SonosDeviceManager";
 import { SonosDeviceController } from "../sonos/SonosDeviceController";
 import { discoveryPromise } from "../sonos/sonos-discovery";
@@ -125,12 +127,25 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
 
     private renderIcon(action: ImageTarget | undefined, context: string, controlFunction: MultiControlFunction | undefined): void {
         if (!action) return;
-        if (controlFunction === 'battery') {
-            void action.setImage(generateBatteryKeyIcon(this.batteryStatuses.get(context)));
-        } else if (controlFunction === 'line-in') {
-            const shown = this.lineIn.get(context);
-            void action.setImage(generateLineInIcon(shown ? keyColorOf(shown.settings, this.lease.get(context), shown.device) : undefined));
-        }
+        // The check mark draws the key's picture behind it, and again when it is done
+        if (isFeedbackPlaying(context)) return;
+        const image = this.iconOf(context, controlFunction);
+        if (image) void action.setImage(image);
+    }
+
+    private iconOf(context: string, controlFunction: MultiControlFunction | undefined): string | undefined {
+        if (controlFunction === 'battery') return generateBatteryKeyIcon(this.batteryStatuses.get(context));
+        if (controlFunction !== 'line-in') return undefined;
+        const shown = this.lineIn.get(context);
+        return generateLineInIcon(shown ? keyColorOf(shown.settings, this.lease.get(context), shown.device) : undefined);
+    }
+
+    private feedback(action: ImageTarget & { id: string }, kind: FeedbackKind, settings: MultiControlSettings): void {
+        const image = () => {
+            if (!settings.deviceIp || !settings.controlFunction) return undefined;
+            return this.lease.get(action.id)?.isReachable ? this.iconOf(action.id, settings.controlFunction) : generateUnreachableKeyIcon();
+        };
+        keyFeedback(action, kind, image(), () => void action.setImage(image()));
     }
 
     private onBatteryChanged(context: string, battery: SonosBatteryStatus | undefined): void {
@@ -280,7 +295,7 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
         const { controlFunction, fadeDuration } = payload.settings;
 
         if (!controller || !controlFunction) {
-            action.showAlert();
+            this.feedback(action, "alert", payload.settings);
             return;
         }
 
@@ -290,19 +305,19 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
                     const fadeMs = (Number(fadeDuration) || 0) * 1000;
                     // A multi-second fade shouldn't leave the key without feedback — confirm the
                     // press immediately, same reasoning as Play Favorite's fade (see play-favorite-key.ts).
-                    if (fadeMs > 0) action.showOk();
+                    if (fadeMs > 0) this.feedback(action, "ok", payload.settings);
                     await controller.switchToLineInWithFade(fadeMs);
-                    if (fadeMs <= 0) action.showOk();
+                    if (fadeMs <= 0) this.feedback(action, "ok", payload.settings);
                     break;
                 }
                 case 'battery':
                     await controller.refreshBatteryStatus();
-                    action.showOk();
+                    this.feedback(action, "ok", payload.settings);
                     break;
             }
         } catch (e) {
             streamDeck.logger.error("Error handling MultiControlKey press:", e);
-            action.showAlert();
+            this.feedback(action, "alert", payload.settings);
         }
     }
 

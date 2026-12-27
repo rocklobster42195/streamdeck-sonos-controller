@@ -12,7 +12,7 @@ import { SonosDeviceController } from "../sonos/SonosDeviceController";
 import { sonosFavoritesCache } from "../sonos/sonos-discovery";
 import { PlaybackSource, SonosFavorite, TrackInfo, VolumeInfo } from "../sonos/SonosTypes";
 import { mdiCog, mdiHeart, mdiHeartCircle, mdiHeartCircleOutline, mdiAudioInputRca, mdiPlayPause, mdiRestart, mdiSwapVertical } from "@mdi/js";
-import { ListController, type ListRow, nowPlayingCard } from "@rocklobster42195/streamdeck-kit";
+import { isFeedbackPlaying, ListController, playFeedback, type ListRow, nowPlayingCard } from "@rocklobster42195/streamdeck-kit";
 import { ACCENT_COLOR, INACTIVE_ICON_COLOR } from "../utils/icons";
 import { piT } from "../utils/pi-i18n";
 import { escapeXml } from "../utils/xml";
@@ -425,7 +425,10 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
             await deckPlayers.send(player, command);
         } catch (e) {
             streamDeck.logger.warn(`[FavDial] ${command} failed`, e);
-            await streamDeck.actions.getActionById(context)?.showAlert();
+            const action = streamDeck.actions.getActionById(context);
+            if (!action?.isDial()) return;
+            const target = { setImage: (image?: string) => action.setFeedback({ 'full-canvas': image ?? '' }) };
+            playFeedback(context, target, 'alert', { width: 200, height: 100, restore: () => void this.renderDial(context) });
         }
     }
 
@@ -447,7 +450,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
     protected async renderDial(context: string): Promise<void> {
         const action = streamDeck.actions.getActionById(context);
         const state = this.states.get(context);
-        if (!action || !action.isDial() || !state) return;
+        if (!action || !action.isDial() || !state || isFeedbackPlaying(context)) return;
         // The panorama tick's shared render callback keeps firing on the normal ~50-100ms
         // cadence regardless of reachability (going unreachable doesn't leave the panorama
         // group) — without this, it repaints straight over the unreachable placeholder that

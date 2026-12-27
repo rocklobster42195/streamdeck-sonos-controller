@@ -17,8 +17,9 @@ import { generateUnreachableKeyIcon } from "../utils/icons";
 import { SetupRetryScheduler } from "../utils/SetupRetryScheduler";
 import { PlaybackSource, SonosFavorite, TrackInfo } from "../sonos/SonosTypes";
 import { chosenFavorites, currentFavorites, playingFavorite } from "../sonos/favorite-choice";
+import { keyFeedback } from "../utils/key-feedback";
 import { favoriteBrowseImage, favoriteRestImage } from "../utils/favorite-key-image";
-import { Browse, FrameTicker, LongPress, nextIndex } from "@rocklobster42195/streamdeck-kit";
+import { Browse, type FeedbackKind, FrameTicker, isFeedbackPlaying, LongPress, nextIndex } from "@rocklobster42195/streamdeck-kit";
 
 type SonosFavoriteSettings = {
     deviceIp?: string;
@@ -189,7 +190,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
         const chosen = chosenFavorites(payload.settings);
 
         if (!controller || !chosen.length) {
-            action.showAlert();
+            this.feedback(action, "alert", payload.settings);
             return;
         }
         const state = this.states.get(action.id);
@@ -200,7 +201,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             return;
         }
         if (!controller.isReachable) {
-            action.showAlert();
+            this.feedback(action, "alert", payload.settings);
             return;
         }
         this.look(action.id, this.browse.at(action.id) ?? this.restIndex(state));
@@ -253,7 +254,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
                 this.showRest(context);
                 return false;
             }
-            void state.action.setImage(favoriteBrowseImage(this.view(state, at), this.browse.held(context), Date.now()));
+            if (!isFeedbackPlaying(context)) void state.action.setImage(favoriteBrowseImage(this.view(state, at), this.browse.held(context), Date.now()));
             return true;
         };
         frame();
@@ -278,7 +279,8 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             void titleAnimator.start(state.action, { text: view.title, backgroundImage: view.cover, fontColor: "white", speed: 0.8, pauseDuration: 80 });
         } else {
             titleAnimator.stop(context);
-            void state.action.setImage(favoriteRestImage(view));
+            // While the check mark plays it is drawn behind it, and again afterwards (redraw)
+            if (!isFeedbackPlaying(context)) void state.action.setImage(favoriteRestImage(view));
         }
     }
 
@@ -317,6 +319,26 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
         this.states.delete(context);
     }
 
+    /** The picture of the key at rest (the title aside). */
+    private restImage(context: string, settings: SonosFavoriteSettings): string | undefined {
+        const chosen = chosenFavorites(settings);
+        if (!settings.deviceIp || !chosen.length) return undefined;
+        if (!this.lease.get(context)?.isReachable) return generateUnreachableKeyIcon();
+        const state = this.states.get(context);
+        if (state && !settings.showTitle) return favoriteRestImage(this.view(state, this.restIndex(state)));
+        if (state) return this.view(state, this.restIndex(state)).cover;
+        return chosen[0].AlbumArtUri ? sonosFavoritesCache.getCoverArt(chosen[0].AlbumArtUri) : undefined;
+    }
+
+    private feedback(action: KeyAction<SonosFavoriteSettings>, kind: FeedbackKind, settings: SonosFavoriteSettings): void {
+        const context = action.id;
+        keyFeedback(action, kind, this.restImage(context, settings), () => {
+            // The scrolling title and the browsing draw the key themselves
+            if (titleAnimator.isRunning(context) || this.browse.at(context) !== undefined) return;
+            void action.setImage(this.restImage(context, settings));
+        });
+    }
+
     /** Resolves to false when it could not be played. */
     private async play(action: KeyAction<SonosFavoriteSettings>, controller: SonosDeviceController, favObject: SonosFavorite, settings: SonosFavoriteSettings): Promise<boolean> {
         const fadeMs = (Number(settings.fadeDuration) || 0) * 1000;
@@ -324,16 +346,16 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             if (fadeMs > 0) {
                 // A multi-second fade shouldn't leave the key without feedback — confirm the
                 // press immediately; the audible fade itself signals the switch is underway.
-                action.showOk();
+                this.feedback(action, "ok", settings);
                 await controller.playFavoriteWithFade(favObject, fadeMs);
             } else {
                 await controller.playFavorite(favObject);
-                action.showOk();
+                this.feedback(action, "ok", settings);
             }
             return true;
         } catch (e) {
             streamDeck.logger.error("Error playing favorite:", e);
-            action.showAlert();
+            this.feedback(action, "alert", settings);
             return false;
         }
     }
