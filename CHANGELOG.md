@@ -1,5 +1,9 @@
 <!-- NEXT -->
 
+---
+
+## [0.6.0] — 2026-12-27
+
 **Several favorites on one key,** your own choice for the Favorites dial, and errors that say what is wrong.
 
 ### Before you update
