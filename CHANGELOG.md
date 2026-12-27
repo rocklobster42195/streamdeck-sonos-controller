@@ -10,7 +10,8 @@
 
 ### Changed
 
-- **Play Favorite and Multi-Control confirm a press in the plugin's own look:** a check mark that draws itself over the darkened cover (red with an exclamation mark when something failed), instead of Stream Deck's green check and yellow triangle.
+- **Keys confirm in the plugin's own look** (Play Favorite, Multi-Control): a check mark that draws itself over the darkened cover, instead of Stream Deck's green check.
+- **Errors say what is wrong,** on all keys and dials: a red disc with a symbol (no connection, no answer, can't be played, not possible) that shrinks into the small error badge in the corner and stays for 5 seconds. A Volume dial with the *Bar* look keeps Stream Deck's yellow triangle.
 
 ---
 

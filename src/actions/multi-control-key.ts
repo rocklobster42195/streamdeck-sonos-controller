@@ -6,8 +6,8 @@ import streamDeck, {
     DidReceiveSettingsEvent,
     WillDisappearEvent
 } from "@elgato/streamdeck";
-import { type FeedbackKind, isFeedbackPlaying } from "@rocklobster42195/streamdeck-kit";
-import { keyFeedback } from "../utils/key-feedback";
+import { alertReason } from "@rocklobster42195/streamdeck-kit";
+import { KeyPainters } from "../utils/key-painters";
 import { sonosDeviceManager } from "../sonos/SonosDeviceManager";
 import { SonosDeviceController } from "../sonos/SonosDeviceController";
 import { discoveryPromise } from "../sonos/sonos-discovery";
@@ -25,7 +25,7 @@ type MultiControlFunction = 'line-in' | 'battery';
 
 // What renderIcon actually needs from an action — structural, so both `ev.action` and
 // streamDeck.actions.getActionById() results fit without fighting the SDK's generics.
-type ImageTarget = { setImage(image?: string): Promise<void> };
+type ImageTarget = { id: string; setImage(image?: string): Promise<void> };
 
 type MultiControlSettings = KeyColorSettings & {
     deviceIp?: string;
@@ -67,6 +67,7 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
         (controller) => sonosDeviceManager.releaseController(controller.deviceIp),
     );
     private setupRetry = new SetupRetryScheduler();
+    private readonly painters = new KeyPainters();
     private batteryStatuses: Map<string, SonosBatteryStatus | undefined> = new Map();
     // Last known hasBattery per context — read by the get-function-options handler below, since
     // that request arrives without direct access to the settings object being computed in
@@ -127,10 +128,8 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
 
     private renderIcon(action: ImageTarget | undefined, context: string, controlFunction: MultiControlFunction | undefined): void {
         if (!action) return;
-        // The check mark draws the key's picture behind it, and again when it is done
-        if (isFeedbackPlaying(context)) return;
         const image = this.iconOf(context, controlFunction);
-        if (image) void action.setImage(image);
+        if (image) this.painters.of(action).draw(image);
     }
 
     private iconOf(context: string, controlFunction: MultiControlFunction | undefined): string | undefined {
@@ -138,14 +137,6 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
         if (controlFunction !== 'line-in') return undefined;
         const shown = this.lineIn.get(context);
         return generateLineInIcon(shown ? keyColorOf(shown.settings, this.lease.get(context), shown.device) : undefined);
-    }
-
-    private feedback(action: ImageTarget & { id: string }, kind: FeedbackKind, settings: MultiControlSettings): void {
-        const image = () => {
-            if (!settings.deviceIp || !settings.controlFunction) return undefined;
-            return this.lease.get(action.id)?.isReachable ? this.iconOf(action.id, settings.controlFunction) : generateUnreachableKeyIcon();
-        };
-        keyFeedback(action, kind, image(), () => void action.setImage(image()));
     }
 
     private onBatteryChanged(context: string, battery: SonosBatteryStatus | undefined): void {
@@ -230,7 +221,7 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
                         void this.onInstanceUpdate(ev);
                     } else {
                         this.unreachableContexts.add(context);
-                        void action.setImage(generateUnreachableKeyIcon());
+                        this.painters.of(action).draw(generateUnreachableKeyIcon());
                         void action.setTitle("");
                     }
                 });
@@ -261,7 +252,7 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
             }
         } catch (e) {
             streamDeck.logger.error(`Error in onInstanceUpdate [${context}]:`, e);
-            await action.setImage(generateUnreachableKeyIcon());
+            this.painters.of(action).draw(generateUnreachableKeyIcon());
             await action.setTitle("");
             this.setupRetry.schedule(context, () => void this.onInstanceUpdate(ev));
         }
@@ -287,6 +278,7 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
         this.lastAppliedSettingsJson.delete(context);
         this.unreachableContexts.delete(context);
         this.lineIn.delete(context);
+        this.painters.forget(context);
     }
 
     override async onKeyDown(ev: KeyDownEvent<MultiControlSettings>): Promise<void> {
@@ -295,7 +287,7 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
         const { controlFunction, fadeDuration } = payload.settings;
 
         if (!controller || !controlFunction) {
-            this.feedback(action, "alert", payload.settings);
+            this.painters.of(action).alert(controlFunction && payload.settings.deviceIp ? "offline" : undefined);
             return;
         }
 
@@ -305,19 +297,19 @@ export class MultiControlKey extends SingletonAction<MultiControlSettings> {
                     const fadeMs = (Number(fadeDuration) || 0) * 1000;
                     // A multi-second fade shouldn't leave the key without feedback — confirm the
                     // press immediately, same reasoning as Play Favorite's fade (see play-favorite-key.ts).
-                    if (fadeMs > 0) this.feedback(action, "ok", payload.settings);
+                    if (fadeMs > 0) this.painters.of(action).ok();
                     await controller.switchToLineInWithFade(fadeMs);
-                    if (fadeMs <= 0) this.feedback(action, "ok", payload.settings);
+                    if (fadeMs <= 0) this.painters.of(action).ok();
                     break;
                 }
                 case 'battery':
                     await controller.refreshBatteryStatus();
-                    this.feedback(action, "ok", payload.settings);
+                    this.painters.of(action).ok();
                     break;
             }
         } catch (e) {
             streamDeck.logger.error("Error handling MultiControlKey press:", e);
-            this.feedback(action, "alert", payload.settings);
+            this.painters.of(action).alert(alertReason(e));
         }
     }
 

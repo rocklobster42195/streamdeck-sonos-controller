@@ -12,7 +12,7 @@ import { SonosDeviceController } from "../sonos/SonosDeviceController";
 import { sonosFavoritesCache } from "../sonos/sonos-discovery";
 import { PlaybackSource, SonosFavorite, TrackInfo, VolumeInfo } from "../sonos/SonosTypes";
 import { mdiCog, mdiHeart, mdiHeartCircle, mdiHeartCircleOutline, mdiAudioInputRca, mdiPlayPause, mdiRestart, mdiSwapVertical } from "@mdi/js";
-import { isFeedbackPlaying, ListController, playFeedback, type ListRow, nowPlayingCard } from "@rocklobster42195/streamdeck-kit";
+import { alertReason, FeedbackPainter, ListController, type ListRow, nowPlayingCard } from "@rocklobster42195/streamdeck-kit";
 import { ACCENT_COLOR, INACTIVE_ICON_COLOR } from "../utils/icons";
 import { piT } from "../utils/pi-i18n";
 import { escapeXml } from "../utils/xml";
@@ -69,6 +69,8 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
     );
     private states: Map<string, FavDialState> = new Map();
     private renderGen: Map<string, number> = new Map();
+    /** What the dials draw goes through these, so an error badge stays on top. */
+    private readonly painters = new Map<string, FeedbackPainter>();
     // Whether the currently configured device has a physical Line-In input — resolved
     // asynchronously (see onInstanceUpdate), not yet known defaults to false (no synthetic entry
     // until proven present, rather than briefly showing then possibly retracting it).
@@ -78,6 +80,22 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
     // is a registered effect id.
     protected override isEffectMode(mode?: string): boolean {
         return !!mode && mode !== 'mosaic';
+    }
+
+    protected override unreachableDrawn(context: string, image: string): void {
+        this.painterOf(context).draw(image);
+    }
+
+    private painterOf(context: string): FeedbackPainter {
+        let painter = this.painters.get(context);
+        if (!painter) {
+            painter = new FeedbackPainter((image) => {
+                const action = streamDeck.actions.getActionById(context);
+                return action?.isDial() ? action.setFeedback({ 'full-canvas': image ?? '' }) : undefined;
+            }, { width: 200, height: 100 });
+            this.painters.set(context, painter);
+        }
+        return painter;
     }
 
     // Batch rapid state changes into a single render — only the latest gen fires.
@@ -324,6 +342,8 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
     }
 
     protected cleanupInstance(context: string): void {
+        this.painters.get(context)?.dispose();
+        this.painters.delete(context);
         const state = this.states.get(context);
         if (state?.browseTimeoutId) clearTimeout(state.browseTimeoutId);
         if (state?.fadeTimer) clearInterval(state.fadeTimer);
@@ -409,6 +429,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
             }
         } catch (e) {
             streamDeck.logger.error(`[FavDial] Error playing favorite "${fav.Title}":`, e);
+            this.painterOf(context).alert(alertReason(e) ?? 'unplayable');
         }
     }
 
@@ -425,10 +446,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
             await deckPlayers.send(player, command);
         } catch (e) {
             streamDeck.logger.warn(`[FavDial] ${command} failed`, e);
-            const action = streamDeck.actions.getActionById(context);
-            if (!action?.isDial()) return;
-            const target = { setImage: (image?: string) => action.setFeedback({ 'full-canvas': image ?? '' }) };
-            playFeedback(context, target, 'alert', { width: 200, height: 100, restore: () => void this.renderDial(context) });
+            this.painterOf(context).alert(alertReason(e));
         }
     }
 
@@ -450,7 +468,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
     protected async renderDial(context: string): Promise<void> {
         const action = streamDeck.actions.getActionById(context);
         const state = this.states.get(context);
-        if (!action || !action.isDial() || !state || isFeedbackPlaying(context)) return;
+        if (!action || !action.isDial() || !state) return;
         // The panorama tick's shared render callback keeps firing on the normal ~50-100ms
         // cadence regardless of reachability (going unreachable doesn't leave the panorama
         // group) — without this, it repaints straight over the unreachable placeholder that
@@ -470,11 +488,11 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         const fadeOverlay = state.fadeOpacity !== undefined
             ? `<rect width="200" height="100" fill="#000" opacity="${state.fadeOpacity.toFixed(3)}"/>`
             : '';
-        const send = (img: string) => action.setFeedback({ 'full-canvas': fadeOverlay ? withOverlay(img, fadeOverlay) : img }).catch(() => {});
+        const send = (img: string) => this.painterOf(context).draw(fadeOverlay ? withOverlay(img, fadeOverlay) : img);
 
         // Browsing: the kit's scrolling list (marked row in the middle, playing favorite in Sage)
         if (state.currentIndex !== -1 && favs.length > 0) {
-            await send(state.list.render({
+            send(state.list.render({
                 row: (i) => this.listRow(favs[i], state.playingFav?.Title),
                 accent: ACCENT_COLOR,
                 showImages: settings?.showCovers !== false,
@@ -483,7 +501,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         }
 
         if (!settings?.deviceIp) {
-            await send(noDeviceStrip());
+            send(noDeviceStrip());
             return;
         }
 
@@ -495,7 +513,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         const source = state.source;
         if (!fav && !source) {
             // The heart needs no darkening behind it, unlike the card's text
-            await send(heartStrip(state.transportState === 'PLAYING', settings.align ?? 'center', this.effectBackdrop(context, settings, false)));
+            send(heartStrip(state.transportState === 'PLAYING', settings.align ?? 'center', this.effectBackdrop(context, settings, false)));
             return;
         }
         const backdrop = this.effectBackdrop(context, settings);
@@ -503,7 +521,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         const trackLine = [track?.Title, track?.Artist].filter(Boolean).join(' · ');
         const cover = (fav?.AlbumArtUri ? sonosFavoritesCache.getCoverArt(fav.AlbumArtUri) : undefined)
             ?? (fav?.isLineIn ? undefined : track?.albumArtDataUri);
-        await send(nowPlayingCard({
+        send(nowPlayingCard({
             cover,
             placeholderIcon: fav?.isLineIn ? mdiAudioInputRca : mdiHeart,
             title: track?.Title || piT('Nothing playing'),

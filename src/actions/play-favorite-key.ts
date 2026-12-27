@@ -17,9 +17,9 @@ import { generateUnreachableKeyIcon } from "../utils/icons";
 import { SetupRetryScheduler } from "../utils/SetupRetryScheduler";
 import { PlaybackSource, SonosFavorite, TrackInfo } from "../sonos/SonosTypes";
 import { chosenFavorites, currentFavorites, playingFavorite } from "../sonos/favorite-choice";
-import { keyFeedback } from "../utils/key-feedback";
+import { KeyPainters } from "../utils/key-painters";
 import { favoriteBrowseImage, favoriteRestImage } from "../utils/favorite-key-image";
-import { Browse, type FeedbackKind, FrameTicker, isFeedbackPlaying, LongPress, nextIndex } from "@rocklobster42195/streamdeck-kit";
+import { alertReason, Browse, FrameTicker, LongPress, nextIndex } from "@rocklobster42195/streamdeck-kit";
 
 type SonosFavoriteSettings = {
     deviceIp?: string;
@@ -79,6 +79,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
     private readonly browse = new Browse();
     private readonly longPress = new LongPress();
     private readonly ticker = new FrameTicker(50);
+    private readonly painters = new KeyPainters();
 
     private async onInstanceUpdate(ev: WillAppearEvent<SonosFavoriteSettings> | DidReceiveSettingsEvent<SonosFavoriteSettings>): Promise<void> {
         const { action, payload } = ev;
@@ -109,7 +110,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
                     } else {
                         this.endBrowsing(context);
                         titleAnimator.stop(context);
-                        void action.setImage(generateUnreachableKeyIcon());
+                        this.painters.of(action).draw(generateUnreachableKeyIcon());
                         void action.setTitle("");
                     }
                 });
@@ -143,7 +144,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             await action.setTitle("");
 
             if (showTitle) {
-                titleAnimator.start(action, {
+                titleAnimator.start(this.painters.target(action), {
                     text: favObject.Title,
                     backgroundImage: coverArt,
                     fontColor: "white",
@@ -152,13 +153,13 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
                 });
             } else {
                 titleAnimator.stop(context);
-                await action.setImage(coverArt || undefined);
+                this.painters.of(action).draw(coverArt || undefined);
             }
 
         } catch (e) {
             streamDeck.logger.error(`Error in onInstanceUpdate [${context}]:`, e);
             titleAnimator.stop(context);
-            await action.setImage(generateUnreachableKeyIcon());
+            this.painters.of(action).draw(generateUnreachableKeyIcon());
             await action.setTitle("");
             this.setupRetry.schedule(context, () => void this.onInstanceUpdate(ev));
         }
@@ -182,6 +183,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
 
         this.lease.release(context);
         this.lastAppliedSettingsJson.delete(context);
+        this.painters.forget(context);
     }
 
     override async onKeyDown(ev: KeyDownEvent<SonosFavoriteSettings>): Promise<void> {
@@ -190,7 +192,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
         const chosen = chosenFavorites(payload.settings);
 
         if (!controller || !chosen.length) {
-            this.feedback(action, "alert", payload.settings);
+            this.painters.of(action).alert(chosen.length && payload.settings.deviceIp ? "offline" : undefined);
             return;
         }
         const state = this.states.get(action.id);
@@ -201,7 +203,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             return;
         }
         if (!controller.isReachable) {
-            this.feedback(action, "alert", payload.settings);
+            this.painters.of(action).alert("offline");
             return;
         }
         this.look(action.id, this.browse.at(action.id) ?? this.restIndex(state));
@@ -254,7 +256,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
                 this.showRest(context);
                 return false;
             }
-            if (!isFeedbackPlaying(context)) void state.action.setImage(favoriteBrowseImage(this.view(state, at), this.browse.held(context), Date.now()));
+            this.painters.of(state.action).draw(favoriteBrowseImage(this.view(state, at), this.browse.held(context), Date.now()));
             return true;
         };
         frame();
@@ -276,11 +278,10 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
         if (drawn === state.drawn) return;
         state.drawn = drawn;
         if (state.settings.showTitle) {
-            void titleAnimator.start(state.action, { text: view.title, backgroundImage: view.cover, fontColor: "white", speed: 0.8, pauseDuration: 80 });
+            void titleAnimator.start(this.painters.target(state.action), { text: view.title, backgroundImage: view.cover, fontColor: "white", speed: 0.8, pauseDuration: 80 });
         } else {
             titleAnimator.stop(context);
-            // While the check mark plays it is drawn behind it, and again afterwards (redraw)
-            if (!isFeedbackPlaying(context)) void state.action.setImage(favoriteRestImage(view));
+            this.painters.of(state.action).draw(favoriteRestImage(view));
         }
     }
 
@@ -319,26 +320,6 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
         this.states.delete(context);
     }
 
-    /** The picture of the key at rest (the title aside). */
-    private restImage(context: string, settings: SonosFavoriteSettings): string | undefined {
-        const chosen = chosenFavorites(settings);
-        if (!settings.deviceIp || !chosen.length) return undefined;
-        if (!this.lease.get(context)?.isReachable) return generateUnreachableKeyIcon();
-        const state = this.states.get(context);
-        if (state && !settings.showTitle) return favoriteRestImage(this.view(state, this.restIndex(state)));
-        if (state) return this.view(state, this.restIndex(state)).cover;
-        return chosen[0].AlbumArtUri ? sonosFavoritesCache.getCoverArt(chosen[0].AlbumArtUri) : undefined;
-    }
-
-    private feedback(action: KeyAction<SonosFavoriteSettings>, kind: FeedbackKind, settings: SonosFavoriteSettings): void {
-        const context = action.id;
-        keyFeedback(action, kind, this.restImage(context, settings), () => {
-            // The scrolling title and the browsing draw the key themselves
-            if (titleAnimator.isRunning(context) || this.browse.at(context) !== undefined) return;
-            void action.setImage(this.restImage(context, settings));
-        });
-    }
-
     /** Resolves to false when it could not be played. */
     private async play(action: KeyAction<SonosFavoriteSettings>, controller: SonosDeviceController, favObject: SonosFavorite, settings: SonosFavoriteSettings): Promise<boolean> {
         const fadeMs = (Number(settings.fadeDuration) || 0) * 1000;
@@ -346,16 +327,17 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             if (fadeMs > 0) {
                 // A multi-second fade shouldn't leave the key without feedback — confirm the
                 // press immediately; the audible fade itself signals the switch is underway.
-                this.feedback(action, "ok", settings);
+                this.painters.of(action).ok();
                 await controller.playFavoriteWithFade(favObject, fadeMs);
             } else {
                 await controller.playFavorite(favObject);
-                this.feedback(action, "ok", settings);
+                this.painters.of(action).ok();
             }
             return true;
         } catch (e) {
             streamDeck.logger.error("Error playing favorite:", e);
-            this.feedback(action, "alert", settings);
+            // Reached, but it did not play: the favorite itself is the problem (a service, a file that is gone)
+            this.painters.of(action).alert(alertReason(e) ?? "unplayable");
             return false;
         }
     }

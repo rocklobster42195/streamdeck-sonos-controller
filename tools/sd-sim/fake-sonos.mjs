@@ -115,6 +115,8 @@ async function cover(key) {
 
 /** The commands that arrived, as { ip, action, body } (reading requests are left out). */
 const commands = [];
+/** Commands the speakers refuse (UPnP error 804). */
+const failing = new Set();
 
 function serve(room) {
     return http.createServer(async (req, res) => {
@@ -144,6 +146,11 @@ function serve(room) {
                 const soapAction = String(req.headers.soapaction ?? "").replace(/"/g, "");
                 const [service, action] = soapAction.split("#");
                 if (!/^(Get|Browse)/.test(action)) commands.push({ ip: room.ip, action, body });
+                if (failing.has(action)) {
+                    const fault = `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultcode>s:Client</faultcode><faultstring>UPnPError</faultstring><detail><UPnPError xmlns="urn:schemas-upnp-org:control-1-0"><errorCode>804</errorCode></UPnPError></detail></s:Fault></s:Body></s:Envelope>`;
+                    res.writeHead(500, { "content-type": 'text/xml; charset="utf-8"' }).end(fault);
+                    return;
+                }
                 const fields = answer(room, action, body);
                 const xml = `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${action}Response xmlns:u="${service}">${Object.entries(fields).map(([k, v]) => `<${k}>${v}</${k}>`).join("")}</u:${action}Response></s:Body></s:Envelope>`;
                 res.writeHead(200, { "content-type": 'text/xml; charset="utf-8"' }).end(xml);
@@ -165,6 +172,7 @@ export async function startFakeSonos() {
         seedIp: ROOMS[0].ip,
         household: HOUSEHOLD,
         commands,
+        failing,
         rooms: ROOMS.map((r) => ({ ip: r.ip, name: r.name })),
         stop: () => Promise.all(servers.map((s) => new Promise((r) => s.close(r)))),
     };

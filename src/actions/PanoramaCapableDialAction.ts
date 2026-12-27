@@ -171,6 +171,9 @@ export abstract class PanoramaCapableDialAction<T extends PanoramaCapableSetting
     // replace — the effect is decorative background art, not live device state, so there's nothing
     // misleading about leaving it animating; only the actual volume/track/queue content underneath
     // would be stale, and that's exactly what the overlay hides.
+    /** For a dial that keeps track of its picture. */
+    protected unreachableDrawn(_context: string, _image: string): void {}
+
     protected async renderUnreachableDial(context: string, label: string): Promise<void> {
         this.unreachableContexts.add(context);
         const sdAction = streamDeck.actions.getActionById(context);
@@ -189,8 +192,10 @@ export abstract class PanoramaCapableDialAction<T extends PanoramaCapableSetting
             ].join('')
             : buildUnreachableDialSvg(label, this.settingsMap.get(context)?.stripBackground === "transparent");
 
+        const image = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+        this.unreachableDrawn(context, image);
         await sdAction.setFeedback({
-            'full-canvas': `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`,
+            'full-canvas': image,
             'title': '',
             'indicator': { value: 0, enabled: false },
         }).catch(() => {});

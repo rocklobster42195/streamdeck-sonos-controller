@@ -2,6 +2,7 @@
 // against the stand-in Sonos system: nothing plays anywhere.
 //   node tools/sd-sim/favorites.mjs [outDir]
 import path from "node:path";
+import { mdiMusicNoteOff } from "@mdi/js";
 import { startFakeSonos } from "./fake-sonos.mjs";
 import { startSim } from "./sim.mjs";
 
@@ -94,6 +95,31 @@ try {
     check("a key with the scrolling title browses too", browsing(titled));
     await sim.sleep(5300);
     check("without a press the title is back after 5 s", !browsing(titled) && svg(titled).includes('width="72"'), svg(titled).slice(0, 120));
+
+    for (const a of ["AddURIToQueue", "SetAVTransportURI", "Play", "Next"]) sonos.failing.add(a);
+    const nextKey = sim.add("playback-control-key", { deviceIp: LIVING, command: "next" }, { column: 0, row: 1 });
+    await sim.sleep(1500);
+    sim.press(one);
+    sim.press(titled);
+    await sim.sleep(100);
+    sim.keyDown(titled);
+    sim.press(nextKey);
+    await sim.sleep(700);
+    sim.keyUp(titled);
+    await sim.waitFor(() => svg(one).includes("#e30018") || svg(one).includes("#E30018"), 5000, "the alert").catch(() => {});
+    await sim.sleep(500);
+    check("a favorite that can't be played: a red disc with the note struck through", svg(one).includes(mdiMusicNoteOff) && svg(one).includes("<image"), svg(one).slice(0, 300));
+    await sim.snapshot(out, "6-alert");
+    await sim.sleep(1500);
+    check("then it is the small badge in the corner of the cover", svg(one).includes("scale(0.2692)") && svg(one).includes('fill="#ff6b6b"') && !svg(one).includes("opacity"));
+    const before = svg(titled);
+    await sim.sleep(300);
+    check("where the title scrolls on under it", before !== svg(titled) && svg(titled).includes("scale(0.2692)"));
+    check("the shared keys show it too, without the yellow triangle", svg(nextKey).includes('fill="#000000"') && [...sim.state.slots.values()].every((s) => !s.alerts), JSON.stringify([...sim.state.slots.values()].map((s) => s.alerts)));
+    await sim.snapshot(out, "7-corner");
+    await sim.sleep(4500);
+    check("after 5 s it is gone", svg(one).startsWith("data:image/png"));
+    sonos.failing.clear();
 
     const strip = (ctx) => Buffer.from(String(sim.state.slots.get(ctx).feedback["full-canvas"] ?? "").split(",")[1] ?? "", "base64").toString();
     sim.rotate(dial, 1);
