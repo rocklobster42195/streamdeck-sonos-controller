@@ -88,7 +88,7 @@
         "-- Select Function --": "-- Seleccionar función --",
         "-- No function available for this device --": "-- Ninguna función disponible para este dispositivo --",
         "Line-In": "Line-In",
-        "Battery": "Batería",
+        "Battery": "Batería",
         "kit": {
             "call_hint": "Las llamadas de Teams, Discord, Zoom … las avisa en este ordenador el plugin complementario System Audio Controller. Después, lo pausado sigue sonando y el volumen vuelve (salvo que lo hayas cambiado).",
             "panorama_color_none": "Ahora ningún plugin ofrece un color de portada; hasta entonces el efecto usa su propio color."
@@ -116,7 +116,13 @@
             "choose_group": "Elegir grupo",
             "no_device_static": "Sin altavoz (sin título)",
             "favorite": "Favorito",
-            "choose_favorite": "Elegir favorito",
+            "favorites": "Favoritos",
+            "favorites_hint": "Activa lo que debe reproducir la tecla. Con varios favoritos, las pulsaciones cortas los recorren y mantener pulsada la tecla reproduce.",
+            "favorites_browse_hint": "Las pulsaciones cortas recorren los favoritos; mantener pulsada la tecla reproduce el que se muestra.",
+            "favorites_all_hint": "Mientras no haya nada activado, el dial muestra todos los favoritos.",
+            "favorites_search": "Buscar favoritos",
+            "favorites_none": "Aún no se han encontrado favoritos en Sonos.",
+            "favorite_gone": "Ya no está entre tus favoritos de Sonos",
             "show_title": "Mostrar título",
             "fade": "Fundido",
             "fade_hint": "Baja el volumen antes de cambiar y lo vuelve a subir después",

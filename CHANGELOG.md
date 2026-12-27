@@ -1,5 +1,13 @@
 <!-- NEXT -->
 
+**Several favorites on one key, and your own choice for the Favorites dial.**
+
+### New
+
+- **Play Favorite with several favorites:** switch on as many as you like and put them in your order. Short presses look through them (cover, name and dots) without playing anything, holding the key for half a second plays the one shown. After 5 seconds without a press, the key goes back to the favorite that is playing. With one favorite, everything stays as it was: a short press plays it.
+- **Favorites dial: choose which favorites it shows,** and in which order (*More settings* → *Favorites*). Without a choice it shows all of them, as before.
+- The list of favorites in the settings shows the covers and has a search field.
+
 ---
 
 ## [0.5.1] — 2026-12-18

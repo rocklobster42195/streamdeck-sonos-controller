@@ -29,9 +29,13 @@ export function initPiBridge(): void {
     // The transport keys' section title: "Device" once other plugins' players are in the list
     piBridge.addPusher(() => [{ event: "soc-other-players", any: hasOtherPlayers() }]);
     piBridge.registerOptions("sonos-groups", ({ groupIp }) => groupItems(groupIp || undefined));
-    // Play Favorite: the value is the whole favorite as JSON (what the key always stored)
+    // <soc-favorite-list>: the value is the whole favorite as JSON (what the Play Favorite key always stored)
     piBridge.registerOptions("sonos-favorites", () =>
-        (sonosFavoritesCache.getFavorites() ?? []).map((fav) => ({ value: JSON.stringify(fav), label: fav.Title })),
+        (sonosFavoritesCache.getFavorites() ?? []).map((fav) => ({
+            value: JSON.stringify(fav),
+            label: fav.Title,
+            image: fav.AlbumArtUri ? sonosFavoritesCache.getCoverArt(fav.AlbumArtUri) : undefined,
+        })),
     );
     // Multi-Control: only what the speaker has (the key writes hasLineIn/hasBattery into its settings)
     piBridge.registerOptions("sonos-functions", ({ hasLineIn, hasBattery }) => [

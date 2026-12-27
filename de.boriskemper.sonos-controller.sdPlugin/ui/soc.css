@@ -1,3 +1,13 @@
 /* SO-C additions to the kit PI theme */
 /* A hint under a field inside a section card */
 .pi-section .pi-hint { padding: 4px 12px 10px; }
+/* <soc-favorite-list> */
+.soc-fav-hint { display: block; padding: 10px 12px 4px; }
+.soc-fav-row { gap: 8px; }
+.soc-fav-row .pi-icon-button { width: 28px; height: 28px; padding: 0; flex: none; font-size: 15px; }
+.soc-fav-row .pi-icon-button:disabled { opacity: 0.3; cursor: default; }
+.soc-fav-row .pi-row-text { min-width: 0; }
+.soc-fav-row .pi-row-text .pi-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soc-fav-row .pi-row-text .pi-hint { padding: 0; }
+.soc-fav-cover { width: 32px; height: 32px; flex: none; border-radius: 6px; background: var(--pi-control); object-fit: cover; }
+.soc-fav-others { max-height: 320px; overflow-y: auto; }

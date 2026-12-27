@@ -113,6 +113,9 @@ async function cover(key) {
     return covers.get(key);
 }
 
+/** The commands that arrived, as { ip, action, body } (reading requests are left out). */
+const commands = [];
+
 function serve(room) {
     return http.createServer(async (req, res) => {
         const url = new URL(req.url, `http://${room.ip}:1400`);
@@ -140,6 +143,7 @@ function serve(room) {
             req.on("end", () => {
                 const soapAction = String(req.headers.soapaction ?? "").replace(/"/g, "");
                 const [service, action] = soapAction.split("#");
+                if (!/^(Get|Browse)/.test(action)) commands.push({ ip: room.ip, action, body });
                 const fields = answer(room, action, body);
                 const xml = `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${action}Response xmlns:u="${service}">${Object.entries(fields).map(([k, v]) => `<${k}>${v}</${k}>`).join("")}</u:${action}Response></s:Body></s:Envelope>`;
                 res.writeHead(200, { "content-type": 'text/xml; charset="utf-8"' }).end(xml);
@@ -160,6 +164,7 @@ export async function startFakeSonos() {
     return {
         seedIp: ROOMS[0].ip,
         household: HOUSEHOLD,
+        commands,
         rooms: ROOMS.map((r) => ({ ip: r.ip, name: r.name })),
         stop: () => Promise.all(servers.map((s) => new Promise((r) => s.close(r)))),
     };

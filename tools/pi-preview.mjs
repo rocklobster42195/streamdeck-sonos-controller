@@ -3,7 +3,7 @@
 //
 //   npm run pi:preview  → http://localhost:5299/volume-dial.html?lang=de
 //   ?lang=en|de|es · ?window (the settings window) · ?click=<css selector> (e.g. open a dropdown)
-//   · ?others (other plugins' players on deckbus) · ?effect=<id> (the Panorama row's effect, e.g. image)
+//   · ?settings=<json> (added to the action's settings) · ?others (other plugins' players on deckbus) · ?effect=<id> (the Panorama row's effect, e.g. image)
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +17,7 @@ const { listEffects } = await import("@rocklobster42195/streamdeck-kit");
 
 /** Invented answers for the lists the PI asks the plugin for (<pi-select source="…">). */
 const rooms = ["Living Room", "Kitchen", "Office", "Bedroom", "Terrace"];
+const favorites = [["Evening Jazz", "#b24592", "#f15f79"], ["Morning Coffee", "#43a047", "#a8ff78"], ["Harbor FM", "#0072ff", "#00c6ff"], ["Road Trip", "#f12711", "#f5af19"], ["Deep Focus", "#2c3e50", "#cfdef3"], ["Sunday Vinyl", "#4a00e0", "#e0c3fc"], ["Rainy Afternoon in the Old Harbour District", "#185a9d", "#43cea2"], ["Kitchen Radio", "#8d6e63", "#ffcc80"], ["Late Night", "#1a0b2e", "#8e2de2"], ["Workout", "#d32f2f", "#ffeb3b"]];
 const optionLists = {
     // The universal keys' player list (the plugin's playerItems)
     players: () => [
@@ -28,6 +29,7 @@ const optionLists = {
         { label: "Spotify", value: "app:spotify", sub: "SA-C" },
     ],
     "sonos-devices": () => rooms.map((name, i) => ({ value: `192.0.2.${10 + i}`, label: name })),
+    "sonos-favorites": () => favorites.map(([Title, a, b], i) => ({ value: JSON.stringify({ Title, TrackUri: `demo:${i}` }), label: Title, image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="${a}"/><circle cx="50" cy="24" r="16" fill="${b}"/></svg>`)}` })),
     "sonos-groups": () => [{ value: "192.0.2.10", label: "Living Room + 2" }, { value: "192.0.2.13", label: "Bedroom" }],
 };
 
@@ -99,7 +101,7 @@ http.createServer((req, res) => {
         const lang = u.searchParams.get("lang") ?? "de";
         const action = path.basename(file, ".html");
         const info = { application: { language: lang, platform: "windows", version: "7.0" }, plugin: { uuid: UUID, version: "0.5.0" } };
-        const actionInfo = { action: `${UUID}.${action}`, context: "ctx", device: "dev", payload: { settings: u.searchParams.has("unset") ? {} : { deviceIp: "192.0.2.10" } } };
+        const actionInfo = { action: `${UUID}.${action}`, context: "ctx", device: "dev", payload: { settings: u.searchParams.has("unset") ? {} : { deviceIp: "192.0.2.10", ...JSON.parse(u.searchParams.get("settings") ?? "{}") } } };
         const click = u.searchParams.get("click");
         others = u.searchParams.has("others");
         if (u.searchParams.get("effect")) row.effect = u.searchParams.get("effect");

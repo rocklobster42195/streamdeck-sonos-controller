@@ -187,14 +187,16 @@ Controls the volume of an entire Sonos group — all speakers currently grouped 
 
 ### Play Favorite
 
-Play one of your saved Sonos favorites with a single key press. The key displays the favorite's cover art while it is playing.
+Play one of your saved Sonos favorites with a single key press. The key shows the favorite's cover art.
+
+**Several favorites on one key:** switch on as many as you like in the settings and put them in your order. Short presses then look through them without playing anything, and holding the key (half a second, the frame fills) plays the one shown. Holding it without looking first plays the favorite on the key. After 5 seconds without a press, the key goes back to the favorite that is playing, or the one it played last. The dots show which of your favorites it is.
 
 With **Fade out** enabled, the currently playing music fades down smoothly across the whole group before the favorite starts, and every speaker returns to its own volume afterwards — switch playlists mid-evening without anyone noticing a hard cut.
 
 | Setting | Description |
 |---------|-------------|
 | Device | Which Sonos speaker to control |
-| Favorite | Select from your Sonos favorites list |
+| Favorites | Switch on one or more of your Sonos favorites, the arrows change their order. With one, a short press plays it; in a multi action, the first one plays |
 | Show title | Display the favorite's title on the key |
 | Fade out | Fade the whole group out (2–8 s) before switching, then restore each speaker's own volume |
 
@@ -231,6 +233,7 @@ Browse and play your saved Sonos favorites. Rotate and the favorites become a li
 |---------|-------------|
 | Device | Which Sonos speaker to control |
 | Show covers | Off: icons only |
+| Favorites | *(More settings)* Which favorites the list shows, in your order; nothing switched on: all of them |
 | Line-In as the last entry | Add Line-In to the list — only offered when the selected speaker has a Line-In input |
 | Back to "now playing" after | Seconds without input |
 | Fade | Fade the whole group out (2–8 s) before switching, then restore each speaker's own volume |

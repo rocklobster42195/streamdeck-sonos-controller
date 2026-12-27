@@ -168,6 +168,19 @@ export async function startSim({ globalSettings = {}, language = "de", verbose =
             send({ event: "keyDown", action: slot.action, context, device: DEVICE.id, payload: payload(slot) });
             send({ event: "keyUp", action: slot.action, context, device: DEVICE.id, payload: payload(slot) });
         },
+        keyDown(context) {
+            const slot = state.slots.get(context);
+            send({ event: "keyDown", action: slot.action, context, device: DEVICE.id, payload: payload(slot) });
+        },
+        keyUp(context) {
+            const slot = state.slots.get(context);
+            send({ event: "keyUp", action: slot.action, context, device: DEVICE.id, payload: payload(slot) });
+        },
+        /** A key pressed by a multi action. */
+        pressInMulti(context) {
+            const slot = state.slots.get(context);
+            for (const event of ["keyDown", "keyUp"]) send({ event, action: slot.action, context, device: DEVICE.id, payload: payload(slot, { isInMultiAction: true }) });
+        },
         rotate(context, ticks) {
             const slot = state.slots.get(context);
             send({ event: "dialRotate", action: slot.action, context, device: DEVICE.id, payload: payload(slot, { ticks, pressed: false }) });

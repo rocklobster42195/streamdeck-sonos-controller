@@ -26,6 +26,9 @@
     </div>
     <pi-range setting="browseTimeout" min="1" max="10" step="1" default="3" unit=" s" label="pi.back_after_idle"></pi-range>
   </pi-section>
+  <pi-section title="pi.favorites" class="pi-win">
+    <soc-favorite-list optional></soc-favorite-list>
+  </pi-section>
   <pi-section title="pi.fade">
     <pi-choice setting="fadeDuration" default="0" columns="5" label="pi.fade" data-options='[
       {"value":"0","label":"pi.fade_off"},

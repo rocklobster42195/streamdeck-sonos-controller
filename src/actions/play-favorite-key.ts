@@ -1,6 +1,8 @@
 import streamDeck, { 
     action, 
+    KeyAction,
     KeyDownEvent, 
+    KeyUpEvent,
     SingletonAction, 
     WillAppearEvent,  
     DidReceiveSettingsEvent, 
@@ -13,14 +15,36 @@ import { ControllerLease } from "./ControllerLease";
 import { titleAnimator } from "../utils/TitleAnimator";
 import { generateUnreachableKeyIcon } from "../utils/icons";
 import { SetupRetryScheduler } from "../utils/SetupRetryScheduler";
-import { SonosFavorite } from "../sonos/SonosTypes";
+import { PlaybackSource, SonosFavorite, TrackInfo } from "../sonos/SonosTypes";
+import { chosenFavorites, currentFavorites, playingFavorite } from "../sonos/favorite-choice";
+import { favoriteBrowseImage, favoriteRestImage } from "../utils/favorite-key-image";
+import { Browse, FrameTicker, LongPress, nextIndex } from "@rocklobster42195/streamdeck-kit";
 
 type SonosFavoriteSettings = {
     deviceIp?: string;
+    favorites?: string[]; // several: short presses look through them, holding the key plays (favorite-choice.ts)
     favorite?: string;
     showTitle?: boolean;
     fadeDuration?: string; // seconds as string from the PI select, "0"/undefined = no fade
 };
+
+/** What a key with several favorites knows about what plays. */
+type FavoriteState = {
+    action: KeyAction<SonosFavoriteSettings>;
+    settings: SonosFavoriteSettings;
+    source?: PlaybackSource;
+    track?: TrackInfo;
+    /** The favorite started last on this key, shown until Sonos reports another one. */
+    started: number;
+    /** Until then the speaker may still report the music before (a fade, a slow service). */
+    startedUntil: number;
+    timer?: NodeJS.Timeout;
+    /** The picture at rest that is on the key, so an event without a change draws nothing. */
+    drawn?: string;
+};
+
+/** How long a started favorite may take until the speaker reports it. */
+const START_MS = 10_000;
 
 @action({ UUID: "de.boriskemper.sonos-controller.play-favorite-key" })
 export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
@@ -49,22 +73,32 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
     }
 
     private setupRetry = new SetupRetryScheduler();
+    /** Only keys with more than one favorite. */
+    private readonly states = new Map<string, FavoriteState>();
+    private readonly browse = new Browse();
+    private readonly longPress = new LongPress();
+    private readonly ticker = new FrameTicker(50);
 
     private async onInstanceUpdate(ev: WillAppearEvent<SonosFavoriteSettings> | DidReceiveSettingsEvent<SonosFavoriteSettings>): Promise<void> {
         const { action, payload } = ev;
         const context = action.id;
         this.setupRetry.cancel(context);
-        const { deviceIp, favorite, showTitle } = payload.settings;
+        const { deviceIp, showTitle } = payload.settings;
+        const chosen = chosenFavorites(payload.settings);
+        this.forgetState(context);
 
         this.lease.release(context);
 
         await discoveryPromise;
 
-        if (!deviceIp || !favorite) {
+        if (!deviceIp || !chosen.length) {
             titleAnimator.stop(context);
             await action.setTitle("Config...");
             return;
         }
+
+        const several = chosen.length > 1 && action.isKey();
+        if (several) this.states.set(context, { action, settings: payload.settings, started: -1, startedUntil: 0 });
 
         try {
             const controller = await this.lease.acquire(context, deviceIp, (controller) => {
@@ -72,12 +106,20 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
                     if (reachable) {
                         void this.onInstanceUpdate(ev);
                     } else {
+                        this.endBrowsing(context);
                         titleAnimator.stop(context);
                         void action.setImage(generateUnreachableKeyIcon());
                         void action.setTitle("");
                     }
                 });
-                return [() => controller.unregisterReachabilityCallback(context)];
+                if (!several) return [() => controller.unregisterReachabilityCallback(context)];
+                controller.registerTrackInfoCallback(context, (track) => this.playingChanged(context, { track }));
+                controller.registerSourceCallback(context, (source) => this.playingChanged(context, { source }));
+                return [
+                    () => controller.unregisterReachabilityCallback(context),
+                    () => controller.unregisterTrackInfoCallback(context),
+                    () => controller.unregisterSourceCallback(context),
+                ];
             });
 
             // Bails out if the device is ALREADY unreachable at registration time — everything
@@ -86,7 +128,15 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
             // MultiControlKey's identical bug (2026-07-18).
             if (!controller.isReachable) return;
 
-            const favObject = JSON.parse(favorite) as SonosFavorite;
+            if (several) {
+                await action.setTitle("");
+                const state = this.states.get(context);
+                if (state) state.drawn = undefined;
+                this.showRest(context);
+                return;
+            }
+
+            const [favObject] = chosen;
             const coverArt = favObject.AlbumArtUri ? sonosFavoritesCache.getCoverArt(favObject.AlbumArtUri) : undefined;
 
             await action.setTitle("");
@@ -127,6 +177,7 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
         const context = ev.action.id;
         this.setupRetry.cancel(context);
         titleAnimator.stop(context);
+        this.forgetState(context);
 
         this.lease.release(context);
         this.lastAppliedSettingsJson.delete(context);
@@ -135,16 +186,141 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
     override async onKeyDown(ev: KeyDownEvent<SonosFavoriteSettings>): Promise<void> {
         const { action, payload } = ev;
         const controller = this.lease.get(action.id);
-        const { favorite, fadeDuration } = payload.settings;
+        const chosen = chosenFavorites(payload.settings);
 
-        if (!controller || !favorite) {
+        if (!controller || !chosen.length) {
             action.showAlert();
             return;
         }
+        const state = this.states.get(action.id);
+        // Nobody can hold a key in a multi action: it plays the first favorite
+        if (!state || payload.isInMultiAction) {
+            // The one favorite is played as it was stored, as before there was a list
+            await this.play(action, controller, chosen[0], payload.settings);
+            return;
+        }
+        if (!controller.isReachable) {
+            action.showAlert();
+            return;
+        }
+        this.look(action.id, this.browse.at(action.id) ?? this.restIndex(state));
+        this.browse.down(action.id);
+        this.longPress.down(action.id, () => this.chooseShown(action.id));
+    }
 
-        const fadeMs = (Number(fadeDuration) || 0) * 1000;
+    override onKeyUp(ev: KeyUpEvent<SonosFavoriteSettings>): void {
+        const context = ev.action.id;
+        const state = this.states.get(context);
+        this.browse.up(context);
+        if (!this.longPress.up(context) || !state) return;
+        const shown = this.browse.at(context);
+        if (shown !== undefined) this.look(context, nextIndex(shown, this.favoritesOf(state).length));
+    }
+
+    private favoritesOf(state: FavoriteState): SonosFavorite[] {
+        return currentFavorites(chosenFavorites(state.settings), sonosFavoritesCache.getFavorites() ?? []);
+    }
+
+    /** The favorite that plays, else the one this key started last (-1: neither). */
+    private currentIndex(state: FavoriteState): number {
+        if (Date.now() < state.startedUntil) return state.started;
+        const playing = playingFavorite(this.favoritesOf(state), state.source, state.track);
+        return playing >= 0 ? playing : state.started;
+    }
+
+    /** The favorite shown at rest: the current one, else the first. */
+    private restIndex(state: FavoriteState): number {
+        return Math.max(0, this.currentIndex(state));
+    }
+
+    private playingChanged(context: string, change: Partial<Pick<FavoriteState, "source" | "track">>): void {
+        const state = this.states.get(context);
+        if (!state) return;
+        Object.assign(state, change);
+        this.showRest(context);
+    }
+
+    /** Shows a favorite to choose until it is played or nothing is pressed for a while. */
+    private look(context: string, index: number): void {
+        const state = this.states.get(context);
+        if (!state) return;
+        titleAnimator.stop(context);
+        this.browse.show(context, index);
+        const frame = (): boolean => {
+            const at = this.browse.at(context);
+            if (at === undefined) {
+                state.drawn = undefined;
+                this.showRest(context);
+                return false;
+            }
+            void state.action.setImage(favoriteBrowseImage(this.view(state, at), this.browse.held(context), Date.now()));
+            return true;
+        };
+        frame();
+        this.ticker.run(context, frame);
+    }
+
+    private view(state: FavoriteState, index: number) {
+        const favs = this.favoritesOf(state);
+        const fav = favs[index];
+        return { index, current: this.currentIndex(state), count: favs.length, title: fav?.Title ?? "", cover: fav?.AlbumArtUri ? sonosFavoritesCache.getCoverArt(fav.AlbumArtUri) : undefined };
+    }
+
+    private showRest(context: string): void {
+        const state = this.states.get(context);
+        const controller = this.lease.get(context);
+        if (!state || !controller?.isReachable || this.browse.at(context) !== undefined) return;
+        const view = this.view(state, this.restIndex(state));
+        const drawn = JSON.stringify([view.index, view.title, view.cover?.length]);
+        if (drawn === state.drawn) return;
+        state.drawn = drawn;
+        if (state.settings.showTitle) {
+            void titleAnimator.start(state.action, { text: view.title, backgroundImage: view.cover, fontColor: "white", speed: 0.8, pauseDuration: 80 });
+        } else {
+            titleAnimator.stop(context);
+            void state.action.setImage(favoriteRestImage(view));
+        }
+    }
+
+    /** Held long enough: plays the favorite shown. */
+    private chooseShown(context: string): void {
+        const state = this.states.get(context);
+        const controller = this.lease.get(context);
+        const index = this.browse.at(context);
+        this.endBrowsing(context);
+        const fav = state && index !== undefined ? this.favoritesOf(state)[index] : undefined;
+        if (!state || !controller || !fav) return;
+        state.started = index!;
+        const startMs = START_MS + (Number(state.settings.fadeDuration) || 0) * 1000;
+        state.startedUntil = Date.now() + startMs;
+        clearTimeout(state.timer);
+        state.timer = setTimeout(() => this.showRest(context), startMs + 50);
+        state.drawn = undefined;
+        this.showRest(context);
+        void this.play(state.action, controller, fav, state.settings).then((ok) => {
+            if (ok) return;
+            state.started = -1;
+            state.startedUntil = 0;
+            this.showRest(context);
+        });
+    }
+
+    private endBrowsing(context: string): void {
+        this.longPress.forget(context);
+        this.browse.end(context);
+        this.ticker.stop(context);
+    }
+
+    private forgetState(context: string): void {
+        this.endBrowsing(context);
+        clearTimeout(this.states.get(context)?.timer);
+        this.states.delete(context);
+    }
+
+    /** Resolves to false when it could not be played. */
+    private async play(action: KeyAction<SonosFavoriteSettings>, controller: SonosDeviceController, favObject: SonosFavorite, settings: SonosFavoriteSettings): Promise<boolean> {
+        const fadeMs = (Number(settings.fadeDuration) || 0) * 1000;
         try {
-            const favObject = JSON.parse(favorite) as SonosFavorite;
             if (fadeMs > 0) {
                 // A multi-second fade shouldn't leave the key without feedback — confirm the
                 // press immediately; the audible fade itself signals the switch is underway.
@@ -154,9 +330,11 @@ export class PlayFavoriteKey extends SingletonAction<SonosFavoriteSettings> {
                 await controller.playFavorite(favObject);
                 action.showOk();
             }
+            return true;
         } catch (e) {
             streamDeck.logger.error("Error playing favorite:", e);
             action.showAlert();
+            return false;
         }
     }
 

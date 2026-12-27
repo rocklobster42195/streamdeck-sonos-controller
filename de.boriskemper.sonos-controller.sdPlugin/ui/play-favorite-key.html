@@ -19,8 +19,10 @@
       <pi-field setting="lastKnownDeviceIp" global label="pi.manual_ip_summary" placeholder="192.168.1.42" hint="pi.manual_ip_hint"></pi-field>
     </div>
   </pi-section>
-  <pi-section title="pi.favorite">
-    <pi-select setting="favorite" source="sonos-favorites" placeholder="pi.choose_favorite"></pi-select>
+  <pi-section title="pi.favorites">
+    <soc-favorite-list></soc-favorite-list>
+  </pi-section>
+  <pi-section title="pi.display">
     <pi-toggle setting="showTitle" label="pi.show_title"></pi-toggle>
   </pi-section>
   <pi-section title="pi.fade">

@@ -88,7 +88,7 @@
         "-- Select Function --": "-- Funktion wählen --",
         "-- No function available for this device --": "-- Keine Funktion für dieses Gerät verfügbar --",
         "Line-In": "Line-In",
-        "Battery": "Akku",
+        "Battery": "Akku",
         "kit": {
             "call_hint": "Anrufe in Teams, Discord, Zoom … meldet das Begleit-Plugin System Audio Controller auf diesem Computer. Nach dem Anruf spielt Pausiertes weiter und die Lautstärke kommt zurück (außer du hast sie geändert).",
             "panorama_color_none": "Gerade bietet kein Plugin eine Coverfarbe an; bis dahin nimmt der Effekt seine eigene Farbe."
@@ -116,7 +116,13 @@
             "choose_group": "Gruppe wählen",
             "no_device_static": "Kein Lautsprecher (ohne Titel)",
             "favorite": "Favorit",
-            "choose_favorite": "Favorit wählen",
+            "favorites": "Favoriten",
+            "favorites_hint": "Schalte ein, was die Taste abspielen soll. Bei mehreren Favoriten blättert kurzes Drücken, Halten spielt ab.",
+            "favorites_browse_hint": "Kurz drücken blättert durch die Favoriten, Halten spielt den gezeigten ab.",
+            "favorites_all_hint": "Solange nichts eingeschaltet ist, zeigt der Dial alle Favoriten.",
+            "favorites_search": "Favoriten suchen",
+            "favorites_none": "Noch keine Sonos-Favoriten gefunden.",
+            "favorite_gone": "Nicht mehr in deinen Sonos-Favoriten",
             "show_title": "Titel anzeigen",
             "fade": "Überblenden",
             "fade_hint": "Blendet die Lautstärke vor dem Wechsel aus und danach wieder ein",

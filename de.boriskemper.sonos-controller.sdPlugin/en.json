@@ -89,7 +89,7 @@
         "-- No function available for this device --": "-- No function available for this device --",
         "Line-In": "Line-In",
         "Battery": "Battery",
-        "no_function_available_hint": "No Multi-Control function is available for this device.",
+        "no_function_available_hint": "No Multi-Control function is available for this device.",
         "kit": {
             "call_hint": "Calls in Teams, Discord, Zoom … are reported on this computer by the companion plugin System Audio Controller. After the call, what was paused plays again and the volume comes back (unless you changed it).",
             "panorama_color_none": "No plugin offers a cover colour right now; the effect uses its own colour until one does."
@@ -117,7 +117,13 @@
             "choose_group": "Choose a group",
             "no_device_static": "No speaker (no track text)",
             "favorite": "Favorite",
-            "choose_favorite": "Choose a favorite",
+            "favorites": "Favorites",
+            "favorites_hint": "Switch on what the key should play. With several favorites, short presses look through them and holding the key plays.",
+            "favorites_browse_hint": "Short presses look through the favorites, holding the key plays the one shown.",
+            "favorites_all_hint": "While nothing is switched on, the dial shows all favorites.",
+            "favorites_search": "Search favorites",
+            "favorites_none": "No favorites found on Sonos yet.",
+            "favorite_gone": "No longer among your Sonos favorites",
             "show_title": "Show title",
             "fade": "Fade",
             "fade_hint": "Fades the volume out before switching and back in after",

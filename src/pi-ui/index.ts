@@ -3,6 +3,7 @@
 // (the kit's window.ts): sections with class "pi-win" show only there.
 import { definePiComponents, initChoiceOptions, initConditionalVisibility, initSettingsWindow, registerSelectParams, sd, settingsWindowShown, t, translateDom } from "@rocklobster42195/streamdeck-kit/pi";
 import { CHOICE_ICONS } from "./choice-icons";
+import { SocFavoriteList } from "./favorite-list";
 
 initSettingsWindow({ name: "SO-C", helpUrl: "https://github.com/rocklobster42195/streamdeck-sonos-controller" });
 
@@ -30,6 +31,7 @@ sd.onMessage((msg: { event?: string; any?: boolean }) => {
 sd.onReady(() => {
     translateDom();
     definePiComponents();
+    customElements.define("soc-favorite-list", SocFavoriteList);
     initChoiceOptions(CHOICE_ICONS);
     initConditionalVisibility();
     titleDeviceSection();

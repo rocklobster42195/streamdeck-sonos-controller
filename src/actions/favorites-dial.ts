@@ -19,6 +19,7 @@ import { escapeXml } from "../utils/xml";
 import { deviceHasLineIn } from "../sonos/SonosLineIn";
 import { syncCapabilityFlag } from "./capability-flag";
 import { panoramaContextGroupKey, getPanoramaSliceOffset, renderPanoramaEffectSlice, isPanoramaEffectActive } from "../effects/panorama";
+import { chosenFavorites, currentFavorites, playingFavorite } from "../sonos/favorite-choice";
 import { ControllerLease } from "./ControllerLease";
 import { deckPlayers, deviceOf } from "./deck-players";
 import { playerOf } from "./play-pause-migrate";
@@ -33,6 +34,7 @@ type FavoritesDialSettings = PanoramaCapableSettings & {
     // switches idle + now-playing to a full-canvas effect background with a centered heart icon.
     includeLineIn?: boolean; // user opt-in, PI checkbox only offered when hasLineIn is true
     showCovers?: boolean; // false: icons only in the browsing list
+    favorites?: string[]; // the favorites to browse, in order (see favorite-choice.ts); none: all of them
     // Computed on every settings sync (see onInstanceUpdate) and written back via setSettings() so
     // the PI can react through the settings-sync channel (hidden <sdpi-checkbox setting="hasLineIn">,
     // see battery-capability.js's wireBatteryCapability — generic despite the name, reused here) to
@@ -95,8 +97,20 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         return { Title: piT('Line-In'), TrackUri: '', AlbumArtUri: '', isLineIn: true };
     }
 
+    /** The favorites the list offers: the chosen ones, or all. */
     private getFavorites(context: string): SonosFavorite[] {
-        const favs = sonosFavoritesCache.getFavorites() ?? [];
+        const settings = this.settingsMap.get(context);
+        const all = sonosFavoritesCache.getFavorites() ?? [];
+        const chosen = chosenFavorites({ favorites: settings?.favorites });
+        return this.withLineIn(context, chosen.length ? currentFavorites(chosen, all) : all);
+    }
+
+    /** Every favorite, also those the list leaves out: one of them may be playing. */
+    private allFavorites(context: string): SonosFavorite[] {
+        return this.withLineIn(context, sonosFavoritesCache.getFavorites() ?? []);
+    }
+
+    private withLineIn(context: string, favs: SonosFavorite[]): SonosFavorite[] {
         const settings = this.settingsMap.get(context);
         const shouldInclude = this.hasLineInByContext.get(context) && settings?.includeLineIn;
         return shouldInclude ? [...favs, this.lineInEntry()] : favs;
@@ -138,16 +152,9 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         this.queueRender(context);
     }
 
-    // The playing favorite: the one the music was started from (Sonos's source — by its id at the
-    // music service, then by name), else one named like the current track or artist (stations
-    // report their name there).
     private matchPlayingFavorite(context: string, state: FavDialState): void {
-        const favs = this.getFavorites(context);
-        const t = state.currentTrack;
-        const src = state.source;
-        const match = (src?.objectId && favs.find((f) => favoriteMentions(f, src.objectId!)))
-            ?? (src && favs.find((f) => f.Title === src.title))
-            ?? favs.find((f) => !!f.Title && (f.Title === t?.Title || f.Title === t?.Artist));
+        const favs = this.allFavorites(context);
+        const match = favs[playingFavorite(favs, state.source, state.currentTrack)];
         if (match) state.playingFav = { Title: match.Title, AlbumArtUri: match.AlbumArtUri, isLineIn: match.isLineIn };
         else if (!state.playingFav?.isLineIn) state.playingFav = undefined;
     }
@@ -367,7 +374,7 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
         // On the now-playing card: a push starts the favorite shown from its beginning (again), or
         // just plays when only a source is known (a playlist from another app, Music Assistant's)
         if (state.currentIndex === -1) {
-            const shown = state.playingFav ? favs.find((f) => f.Title === state.playingFav!.Title) : undefined;
+            const shown = state.playingFav ? this.allFavorites(context).find((f) => f.Title === state.playingFav!.Title) : undefined;
             if (shown) await this.playFavoriteNow(context, controller, shown, ev.payload.settings);
             else await this.sendTransport(context, 'play');
             return;
@@ -524,17 +531,6 @@ export class FavoritesDial extends PanoramaCapableDialAction<FavoritesDialSettin
             active: !!playingTitle && fav.Title === playingTitle,
         };
     }
-}
-
-/** Does a Sonos favorite point at this container id (e.g. "spotify:playlist:…")? */
-function favoriteMentions(fav: SonosFavorite, objectId: string): boolean {
-    const id = objectId.toLowerCase();
-    return [fav.TrackUri, fav.ResMD, fav.ItemId].some((v) => {
-        if (typeof v !== 'string' || !v) return false;
-        let text = v;
-        try { text = decodeURIComponent(v); } catch { /* keep as is */ }
-        return text.toLowerCase().includes(id);
-    });
 }
 
 /** The kind of a source for the card's first line (from its UPnP class). */
