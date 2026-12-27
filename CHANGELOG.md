@@ -1,17 +1,26 @@
 <!-- NEXT -->
 
-**Several favorites on one key, and your own choice for the Favorites dial.**
+**Several favorites on one key,** your own choice for the Favorites dial, and errors that say what is wrong.
+
+### Before you update
+
+- **Your keys and dials keep their settings.** A Play Favorite key with one favorite works as before: a short press plays it.
+- Requires Stream Deck 7.1 or later, as 0.5.0 did.
 
 ### New
 
-- **Play Favorite with several favorites:** switch on as many as you like and put them in your order. Short presses look through them (cover, name and dots) without playing anything, holding the key for half a second plays the one shown. After 5 seconds without a press, the key goes back to the favorite that is playing. With one favorite, everything stays as it was: a short press plays it.
-- **Favorites dial: choose which favorites it shows,** and in which order (*More settings* → *Favorites*). Without a choice it shows all of them, as before.
-- The list of favorites in the settings shows the covers and has a search field.
+- **Play Favorite with several favorites:** switch on as many as you like and put them in your order. **Short presses look through them** (cover, name and dots) without playing anything, **holding the key** for half a second plays the one shown. After 5 seconds without a press, the key goes back to the favorite that is playing.
+- **Favorites dial with your own choice:** decide which favorites it shows, and in which order (*More settings* → *Favorites*). Without a choice it shows all of them, as before.
+- **The list of favorites in the settings** shows the covers and has a search field.
 
 ### Changed
 
+- **Errors say what is wrong,** on all keys and dials: a red disc with a symbol (no connection, no answer, can't be played, not possible) that shrinks into the small error badge in the corner and stays for 5 seconds. Only a Volume dial with the *Bar* look keeps Stream Deck's yellow triangle.
 - **Keys confirm in the plugin's own look** (Play Favorite, Multi-Control): a check mark that draws itself over the darkened cover, instead of Stream Deck's green check.
-- **Errors say what is wrong,** on all keys and dials: a red disc with a symbol (no connection, no answer, can't be played, not possible) that shrinks into the small error badge in the corner and stays for 5 seconds. A Volume dial with the *Bar* look keeps Stream Deck's yellow triangle.
+
+### Fixed
+
+- **OpenDeck** (Stream Deck software for Linux): the settings could stay on "connecting" with empty lists. They now get their answers.
 
 ---
 
