@@ -157,7 +157,7 @@ The **Bar** uses Stream Deck's own layout, the one of Elgato's Volume Controller
 | Show text | *(Not for the bar)* Show/hide the volume percentage and device name on the dial |
 | Alignment | *(Not for the bar)* Position of the gauge: `Left`, `Center`, or `Right` |
 | Colour | *(Not for the bar)* `Grey` (as before), `Cover`, `Like Panorama` or `Fixed`: the colour of the gauge |
-| Background | *(Not for the bar)* `Black` (default) or `Transparent`: no dark fill, no boxes behind the text, so your touch strip's own background shows through. Only while the dial does not take part in the Panorama (untick it in the Panorama section); a running effect is on top |
+| Background | *(Not for the bar)* `Black` (default) or `Transparent`: no dark fill, no boxes behind the text, so your touch strip's own background shows through; rings and texts get a soft shadow. In the Panorama, the effect is drawn over your background |
 | Panorama | *(Not for the bar)* Whether this dial shows its row's effect |
 
 ---

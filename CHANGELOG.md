@@ -3,6 +3,7 @@
 ### New
 
 - **Transparent background for the keys** (*Background of all keys* in the settings of every key): the background picture of your Stream Deck page shows through, symbols and texts get a soft shadow so they stay readable. One choice for all keys of the plugin, black stays the default. Keys filled by a cover look as before.
+- **Volume and Group Volume dials with a transparent background:** the ring and the texts get the same soft shadow, so they stay readable on a bright touch strip. In a Panorama, the effect is now drawn over your touch strip's background instead of a black one.
 
 ---
 

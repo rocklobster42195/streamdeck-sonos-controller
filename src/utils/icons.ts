@@ -1,7 +1,7 @@
 // SVG icon generators — 24×24 viewBox, returned as base64 data URIs.
 // Paths are pulled directly from @mdi/js (pictogrammers.com), MIT licensed.
 
-import { arc, openRing, KEY_ICON, keyCaption, keyIcon, keyOfflineBadge, keySvg } from "@rocklobster42195/streamdeck-kit";
+import { arc, openRing, KEY_ICON, keyCaption, keyIcon, keyOfflineBadge, keySvg, stripShadow } from "@rocklobster42195/streamdeck-kit";
 import {
     mdiPlayCircle,
     mdiTimerSand,
@@ -239,16 +239,18 @@ export const ACCENT_COLOR = '#87AE73';
 // active #CCCCCC. Was #555555; raised to keep visible separation from the not-available tier.
 export const OFF_ICON_COLOR = '#666666';
 
+/** On a transparent dial the usual dark grey would drown in its shadow. */
+const ON_PICTURE = '#b8b8be';
+
 function buildDialStatusSvg(glyphPath: string, label: string, transparent = false): string {
     const cx = 100, cy = 38, rOuter = 18;
     const scale = (rOuter * 2) / 24;
-    return [
-        '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">',
-        transparent ? '' : '<rect width="200" height="100" fill="#0a0a0a"/>',
-        `<g transform="translate(${cx - rOuter},${cy - rOuter}) scale(${scale})"><path fill="${INACTIVE_ICON_COLOR}" d="${glyphPath}"/></g>`,
-        `<text x="${cx}" y="80" fill="#555555" font-family="Arial,sans-serif" font-size="11" text-anchor="middle" letter-spacing="1.5">${label}</text>`,
-        '</svg>',
+    const drawing = [
+        `<g transform="translate(${cx - rOuter},${cy - rOuter}) scale(${scale})"><path fill="${transparent ? ON_PICTURE : INACTIVE_ICON_COLOR}" d="${glyphPath}"/></g>`,
+        `<text x="${cx}" y="80" fill="${transparent ? ON_PICTURE : '#555555'}" font-family="Arial,sans-serif" font-size="11" text-anchor="middle" letter-spacing="1.5">${label}</text>`,
     ].join('');
+    const ground = transparent ? stripShadow(drawing) : '<rect width="200" height="100" fill="#0a0a0a"/>';
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">${ground}${drawing}</svg>`;
 }
 
 export function buildUnconfiguredDialSvg(label: string, transparent = false): string {

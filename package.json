@@ -8,6 +8,7 @@
         "test": "vitest run",
         "pi:preview": "node tools/pi-preview.mjs",
         "sim:favorites": "node tools/sd-sim/favorites.mjs sim-out",
+        "sim:transparent": "node tools/sd-sim/transparent.mjs sim-out",
         "showcase": "node tools/sd-sim/showcase.mjs sim-out",
         "readme-images": "node tools/readme-images.mjs",
         "readme-gifs": "node tools/sd-sim/readme-gifs.mjs",

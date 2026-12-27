@@ -181,16 +181,17 @@ export abstract class PanoramaCapableDialAction<T extends PanoramaCapableSetting
 
         const rawKey = panoramaContextGroupKey.get(context);
         const panoramaKey = isPanoramaEffectActive(rawKey) ? rawKey : undefined;
+        const transparent = this.settingsMap.get(context)?.stripBackground === 'transparent';
         const svg = panoramaKey
             ? [
                 '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100" viewBox="0 0 200 100">',
                 '<defs><clipPath id="c"><rect width="200" height="100"/></clipPath></defs>',
-                '<rect width="200" height="100" fill="#000"/>',
+                transparent ? '' : '<rect width="200" height="100" fill="#000"/>',
                 `<g clip-path="url(#c)">${renderPanoramaEffectSlice(panoramaKey)}</g>`,
                 buildUnreachableCenterFragment(label),
                 '</svg>',
             ].join('')
-            : buildUnreachableDialSvg(label, this.settingsMap.get(context)?.stripBackground === "transparent");
+            : buildUnreachableDialSvg(label, transparent);
 
         const image = `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
         this.unreachableDrawn(context, image);

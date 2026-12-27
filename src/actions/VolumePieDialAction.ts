@@ -7,7 +7,7 @@ import streamDeck, {
 } from "@elgato/streamdeck";
 import { PanoramaCapableDialAction, PanoramaCapableSettings } from "./PanoramaCapableDialAction";
 import { VolumeInfo } from "../sonos/SonosTypes";
-import { arc, openRing, renderVolumeBar, VOLUME_BAR_LAYOUT, VolumeDisplay } from "@rocklobster42195/streamdeck-kit";
+import { arc, openRing, renderVolumeBar, VOLUME_BAR_LAYOUT, VolumeDisplay, stripShadow } from "@rocklobster42195/streamdeck-kit";
 import { mdiPath } from "@rocklobster42195/streamdeck-kit/mdi";
 import { panoramaContextGroupKey, getPanoramaSliceOffset, renderPanoramaEffectSlice, isPanoramaEffectActive } from "../effects/panorama";
 import { mdiVolumeOff, mdiCheck } from "@mdi/js";
@@ -417,7 +417,8 @@ export abstract class VolumePieDialAction<
             : this.buildPieParts(cx, cy, displayVolume, isMuted, '#CCCCCC', settings.gauge, settings.gauge === 'ring' && align === 'center' && showText ? undefined : settings.icon);
         const rawPanoramaKey = panoramaContextGroupKey.get(context);
         const panoramaKey = isPanoramaEffectActive(rawPanoramaKey) ? rawPanoramaKey : undefined;
-        const chips = !!panoramaKey || settings.stripBackground !== 'transparent';
+        const transparent = settings.stripBackground === 'transparent';
+        const chips = !!panoramaKey || !transparent;
         const textParts = this.buildTextParts(cx, cy, volume, isMuted, displayName, align, showText, chips);
         const particleFrag = panoramaKey ? renderPanoramaEffectSlice(panoramaKey, getPanoramaSliceOffset(context)) : '';
         const svgParts: string[] = [
@@ -427,11 +428,12 @@ export abstract class VolumePieDialAction<
         if (panoramaKey) {
             svgParts.push(
                 '<defs><clipPath id="c"><rect width="200" height="100"/></clipPath></defs>',
-                '<rect width="200" height="100" fill="#000"/>',
+                // Transparent: the effect runs over the touch strip's own background
+                transparent ? '' : '<rect width="200" height="100" fill="#000"/>',
                 `<g clip-path="url(#c)">${particleFrag}</g>`,
             );
-        } else if (settings.stripBackground !== 'transparent') {
-            svgParts.push('<rect width="200" height="100" fill="#0a0a0a"/>');
+        } else {
+            svgParts.push(transparent ? stripShadow([...pieParts, ...textParts].join('')) : '<rect width="200" height="100" fill="#0a0a0a"/>');
         }
 
         svgParts.push(...pieParts, ...textParts, '</svg>');
