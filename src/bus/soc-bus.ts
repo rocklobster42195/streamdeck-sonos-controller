@@ -5,7 +5,7 @@
 import { setBatteryProbe, setGroupMembers, socCovers, socPlayers } from "./soc-players";
 import { deviceHasBattery } from "../sonos/SonosBattery";
 import streamDeck from "@elgato/streamdeck";
-import { CALL_SETTING, CallReaction } from "@rocklobster42195/streamdeck-kit";
+import { CALL_SETTING, CallReaction, setKeyBackground } from "@rocklobster42195/streamdeck-kit";
 import { piBridge } from "@rocklobster42195/streamdeck-kit/bridge";
 import { DeckBus } from "@rocklobster42195/streamdeck-kit/bus";
 import { panorama, panoramaRows, shareActionsTo, socActions, textRuns } from "../effects/panorama";
@@ -28,6 +28,7 @@ const readOthersMay = (s: Record<string, unknown>) => (othersMay = s.othersMayCo
 const socCalls = new CallReaction(socPlayers, streamDeck.logger, () => piBridge.schedulePush());
 const readGlobal = (s: Record<string, unknown>) => {
     readOthersMay(s);
+    setKeyBackground(s.keyBackground);
     socCalls.setChoices(s[CALL_SETTING]);
 };
 

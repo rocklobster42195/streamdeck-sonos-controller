@@ -139,6 +139,21 @@ try {
     sim.piSend(several, { event: "options", requestId: 7, source: "sonos-favorites", params: {} });
     const items = await Promise.race([answer, sim.sleep(3000)]);
     check("the settings get every favorite with its cover", items?.length === 6 && items.every((i) => i.image?.startsWith("data:image/")), JSON.stringify(items)?.slice(0, 200));
+
+    // The background of all keys, from the global settings: the keys on the deck follow at once
+    const ground = (id) => /<rect width="(144|72)" height="\1" fill="(#101010|#000000|black)"/.test(svg(id));
+    for (const a of ["AddURIToQueue", "SetAVTransportURI", "Play", "Next"]) sonos.failing.delete(a);
+    await sim.sleep(4500);
+    check("black by default", ground(nextKey) && !svg(nextKey).includes("key-shadow"));
+    const cover = svg(one);
+    sim.setGlobalSettings({ ...sim.state.globalSettings, keyBackground: "transparent" });
+    await sim.sleep(300);
+    check("transparent: no ground, a shadow under the symbol", !ground(nextKey) && svg(nextKey).includes("key-shadow"), svg(nextKey).slice(0, 200));
+    check("a key filled by its cover stays as it is", svg(one) === cover);
+    await sim.snapshot(out, "7-transparent");
+    sim.setGlobalSettings({ ...sim.state.globalSettings, keyBackground: "black" });
+    await sim.sleep(300);
+    check("and black again", ground(nextKey));
 } finally {
     await sim.stop();
     await sonos.stop();

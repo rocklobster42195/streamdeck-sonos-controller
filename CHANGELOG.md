@@ -1,5 +1,9 @@
 <!-- NEXT -->
 
+### New
+
+- **Transparent background for the keys** (*Background of all keys* in the settings of every key): the background picture of your Stream Deck page shows through, symbols and texts get a soft shadow so they stay readable. One choice for all keys of the plugin, black stays the default. Keys filled by a cover look as before.
+
 ---
 
 ## [0.5.2] — 2026-12-27

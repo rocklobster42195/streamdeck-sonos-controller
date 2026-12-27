@@ -299,6 +299,12 @@ All dials of a Stream Deck form a row with **one** effect and one set of setting
 
 ---
 
+## Transparent keys
+
+*Background of all keys* is in the settings of every key (for Play/Pause and Volume Control under *More settings*) and applies to all keys of this plugin. **Black** is the default; with **Transparent**, the background picture of your Stream Deck page shows through, and symbols and texts get a soft shadow. Keys filled by a cover stay as they are.
+
+---
+
 ## Works with other plugins (deckbus)
 
 SONOS Controller talks to other Stream Deck plugins on your computer through **deckbus**, a small open bus between plugins. You don't need to set anything up: when the plugins run, they find each other.
