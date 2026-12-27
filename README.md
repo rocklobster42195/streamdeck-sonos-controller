@@ -324,7 +324,7 @@ deckbus stays on your computer. It uses local pipes (Windows) or sockets (macOS)
 
 ## Setup
 
-1. Download the latest `.streamDeckPlugin` file from the [Releases page](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases/latest) and double-click it to install. *(Submitted to the Elgato Marketplace — pending review; this section will be updated with a direct install link once it's live there.)*
+1. Install it from the [Elgato Marketplace](https://marketplace.elgato.com/product/sonos-controller-083f868f-c0b5-43bc-8db5-ba287254fce5). Or, for the newest version, download the `.streamDeckPlugin` file from the [latest release](https://github.com/rocklobster42195/streamdeck-sonos-controller/releases/latest) and double-click it.
 2. Drag an action from the **Sonos Controller** category onto a key or dial slot.
 3. Open the action's settings (click the slot in Stream Deck software).
 4. Select your **Sonos device** from the dropdown — devices are discovered automatically on your local network.
